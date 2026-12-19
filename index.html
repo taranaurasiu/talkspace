@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f1d">
+  <title>TalkSpace — Your people. Your space.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="authView" class="auth-shell">
+    <section class="auth-card">
+      <div class="brand-mark">✦</div>
+      <div class="brand">Talk<span>Space</span></div>
+      <p class="tagline">Your people. Your space.</p>
+      <div class="tabs">
+        <button class="tab active" data-screen="signup">Create account</button>
+        <button class="tab" data-screen="login">Log in</button>
+      </div>
+      <form id="signupForm" class="auth-form">
+        <label>Gmail address<input type="email" id="signupEmail" placeholder="you@gmail.com" required></label>
+        <label>Username<input id="signupUsername" placeholder="@yourusername" minlength="3" maxlength="24" required></label>
+        <label>Password<input type="password" id="signupPassword" placeholder="Create a password" minlength="8" required></label>
+        <label>Confirm password<input type="password" id="confirmPassword" placeholder="Enter password again" required></label>
+        <label>Choose your friend code<input id="signupCode" placeholder="Your unique friend code" minlength="4" maxlength="20" required></label>
+        <button class="primary" type="submit">Create account</button>
+      </form>
+      <form id="loginForm" class="auth-form hidden">
+        <label>Gmail address<input type="email" id="loginEmail" placeholder="you@gmail.com" required></label>
+        <label>Password<input type="password" id="loginPassword" placeholder="Your password" required></label>
+        <button type="button" class="text-button" id="forgotButton">Forgot password?</button>
+        <button class="primary" type="submit">Log in</button>
+        <button class="google" type="button" id="googleButton">Continue with Google</button>
+      </form>
+      <p class="notice" id="authNotice" role="status">Demo preview: accounts and messages are not stored on a server yet.</p>
+      <p class="fineprint">Designed for a safer, more connected community.</p>
+    </section>
+  </main>
+
+  <main id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="side-brand"><div class="mini-mark">✦</div><strong>Talk<span>Space</span></strong></div>
+      <div class="profile"><div class="avatar">T</div><div><b id="profileName">Your profile</b><small>Available</small></div><button id="logoutButton" class="icon-button" title="Log out">↪</button></div>
+      <div class="side-heading">MESSAGES <button id="newGroupButton" class="icon-button" title="New group">＋</button></div>
+      <input id="chatSearch" class="search" placeholder="Search conversations">
+      <div id="chatList" class="chat-list">
+        <button class="chat-item selected" data-chat="Welcome"><div class="chat-avatar blue">W</div><div><b>Welcome to TalkSpace</b><small>Your space starts here</small></div></button>
+        <button class="chat-item" data-chat="The Hangout"><div class="chat-avatar violet">H</div><div><b>The Hangout</b><small>Group conversation</small></div></button>
+      </div>
+      <div class="side-bottom"><button id="addFriendButton" class="outline">＋ Add a friend</button></div>
+    </aside>
+    <section class="conversation">
+      <header class="conversation-head"><div class="chat-avatar blue" id="activeAvatar">W</div><div><b id="activeTitle">Welcome to TalkSpace</b><small id="activeSubtitle">A place to connect</small></div><button class="icon-button more">•••</button></header>
+      <div class="messages" id="messages">
+        <div class="welcome-panel"><div class="welcome-icon">✦</div><h1>Welcome to TalkSpace</h1><p>Your people. Your space. Start a conversation when you're ready.</p></div>
+        <div class="message received"><div class="bubble"><b>TalkSpace</b><p>This is a demo chat screen. Real-time messaging will be connected in a later step.</p></div></div>
+      </div>
+      <form id="messageForm" class="composer"><button type="button" class="icon-button" title="Attachment demo">＋</button><input id="messageInput" placeholder="Write a message…" autocomplete="off"><button class="send" type="submit">Send</button></form>
+    </section>
+  </main>
+  <dialog id="simpleDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" aria-label="Close">×</button><h2 id="dialogTitle">TalkSpace</h2><p id="dialogText"></p><input id="dialogInput" placeholder="Enter details"><button class="primary" id="dialogAction" value="confirm">Continue</button></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
