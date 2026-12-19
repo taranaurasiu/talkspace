@@ -60,5 +60,16 @@
   </main>
   <dialog id="simpleDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" aria-label="Close">×</button><h2 id="dialogTitle">TalkSpace</h2><p id="dialogText"></p><input id="dialogInput" placeholder="Enter details"><button class="primary" id="dialogAction" value="confirm">Continue</button></form></dialog>
   <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = "https://xsbznifthctvfgqjqdoa.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_p2JYcNlIl8I4lVXvC0bLpg_RDLBVboF";
+
+  window.talkspaceDB = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+</script>
 </body>
 </html>
