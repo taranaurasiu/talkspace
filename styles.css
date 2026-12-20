@@ -644,3 +644,37 @@ button {
 .message.sent .bubble {
   border-radius: 15px 5px 15px 15px;
 }
+
+/* PREMIUM CONVERSATION SEARCH */
+
+.search {
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  margin-bottom: 16px;
+  transition: all 0.25s ease;
+}
+
+.search::placeholder {
+  color: #777;
+}
+
+.search:hover {
+  background: #1b1b1b;
+  border-color: #444;
+}
+
+.search:focus {
+  background: #1b1b1b;
+  border-color: #777;
+  box-shadow: 0 0 0 3px #ffffff0c;
+}
+
+.search:focus::placeholder {
+  color: #aaa;
+}
