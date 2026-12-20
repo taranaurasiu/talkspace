@@ -275,3 +275,4 @@ $('messageForm').addEventListener('submit', e => {
 
   input.value = '';
   $('messages').scrollTop = $('messages').scrollHeight;
+  });
