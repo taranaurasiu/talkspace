@@ -1,3 +1,5 @@
+const $ = id => document.getElementById(id);
+
 // Demo group and friend dialogs
 function showDialog(title, desc, placeholder) {
   $('dialogTitle').textContent = title;
