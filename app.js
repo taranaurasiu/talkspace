@@ -200,13 +200,7 @@ $('newGroupButton').addEventListener('click', () => {
   );
 });
 
-$('addFriendButton').addEventListener('click', () => {
-  showDialog(
-    'Add a friend',
-    'Friend search is coming soon.',
-    'Username or friend code'
-  );
-});
+
 
 // Logout
 $('logoutButton').addEventListener('click', async () => {
