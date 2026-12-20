@@ -244,32 +244,126 @@ document.querySelectorAll('.chat-item').forEach(item => {
   });
 });
 
-// Demo-only message sending
-$('messageForm').addEventListener('submit', e => {
-  e.preventDefault();
 
-  const input = $('messageInput');
-  const value = input.value.trim();
+let talkspaceCurrentUser = null;
+let talkspaceActiveRecipient = null;
+const talkspaceDisplayedMessages = new Set();
 
-  if (!value) return;
+async function initializeTalkSpaceMessaging() {
+  const { data, error } = await db.auth.getUser();
+
+  if (error || !data.user) {
+    console.error('Could not identify logged-in user:', error);
+    return;
+  }
+
+  talkspaceCurrentUser = data.user;
+
+  db.channel('talkspace-live-messages')
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `recipient_id=eq.${talkspaceCurrentUser.id}`
+      },
+      payload => {
+        if (payload.new.sender_id === talkspaceActiveRecipient) {
+          displayTalkSpaceMessage(payload.new);
+        }
+      }
+    )
+    .subscribe();
+}
+
+function displayTalkSpaceMessage(message) {
+  if (talkspaceDisplayedMessages.has(message.id)) return;
+
+  talkspaceDisplayedMessages.add(message.id);
 
   const row = document.createElement('div');
-  row.className = 'message sent';
+  row.className = message.sender_id === talkspaceCurrentUser.id
+    ? 'message sent'
+    : 'message received';
 
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
 
   const p = document.createElement('p');
-  p.textContent = value;
+  p.textContent = message.content;
 
   bubble.appendChild(p);
   row.appendChild(bubble);
 
   $('messages').appendChild(row);
-
-  input.value = '';
   $('messages').scrollTop = $('messages').scrollHeight;
-  });
+}
+
+window.openTalkSpaceConversation = async function(userId, username) {
+  talkspaceActiveRecipient = userId;
+  talkspaceDisplayedMessages.clear();
+
+  $('messages').innerHTML = '';
+  $('activeTitle').textContent = username;
+  $('activeAvatar').textContent = username.charAt(0).toUpperCase();
+  $('activeSubtitle').textContent = 'TalkSpace conversation';
+
+  const { data, error } = await db
+    .from('messages')
+    .select('*')
+    .or(
+      `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
+    )
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    showNotice('Could not load messages: ' + error.message);
+    return;
+  }
+
+  data.forEach(displayTalkSpaceMessage);
+};
+
+$('messageForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const input = $('messageInput');
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  if (!talkspaceCurrentUser || !talkspaceActiveRecipient) {
+    showNotice('Add a friend first, then open their conversation.');
+    return;
+  }
+
+  input.disabled = true;
+
+  const { data, error } = await db
+    .from('messages')
+    .insert({
+      sender_id: talkspaceCurrentUser.id,
+      recipient_id: talkspaceActiveRecipient,
+      content
+    })
+    .select()
+    .single();
+
+  input.disabled = false;
+
+  if (error) {
+    showNotice('Message failed: ' + error.message);
+    return;
+  }
+
+  displayTalkSpaceMessage(data);
+  input.value = '';
+  input.focus();
+});
+
+initializeTalkSpaceMessaging();
+
 
 // Friend code search
 window.talkspaceRecipientId = null;
@@ -308,7 +402,11 @@ $('dialogAction').addEventListener('click', async (event) => {
   }
 
   window.talkspaceRecipientId = data[0].user_id;
-
+  
+window.openTalkSpaceConversation(
+  data[0].user_id,
+  data[0].username
+);
   $('simpleDialog').close();
   $('dialogInput').value = '';
 
