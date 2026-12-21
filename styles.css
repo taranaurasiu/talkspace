@@ -752,219 +752,300 @@ input#chatSearch,
 }
 
 /* ==================================
-   TALKSPACE - DARK AURA REDESIGN
-================================== */
+  
+
+/* =====================================
+   TALKSPACE — PURPLE AURA REDESIGN
+===================================== */
 
 :root {
-  --bg: #050507;
-  --panel: #0c0b11;
-  --panel-light: #15121d;
-  --purple: #542b83;
-  --purple-glow: #843dca;
-  --white: #f5f2fa;
-  --muted: #898394;
-  --sent: #35df91;
-  --failed: #55aaff;
-}
-
-* {
-  box-sizing: border-box;
+  --bg: #07050b;
+  --panel: #100c18;
+  --purple: #7136a8;
+  --glow: #a855f7;
+  --green: #35df91;
+  --blue: #55aaff;
 }
 
 body {
-  background: var(--bg) !important;
-  color: var(--white) !important;
+  background: var(--bg);
+  color: #f8f5ff;
 }
 
-/* Main application layout */
+/* MAIN TWO-PANEL LAYOUT */
 
-.app,
-main,
-.layout {
+.app-shell {
+  width: 100%;
+  height: 100vh;
+  min-height: 580px;
+  grid-template-columns: 320px minmax(0, 1fr);
   background: var(--bg);
 }
 
-/* Left chat sidebar */
+/* LEFT SIDEBAR */
 
-.sidebar,
-.chat-sidebar,
-aside {
-  background: linear-gradient(
-    180deg,
-    #100d17,
-    #08070c
-  ) !important;
-  border-right: 1px solid #292035 !important;
+.sidebar {
+  background: linear-gradient(180deg, #130d1d, #09070e);
+  border-right: 1px solid #38234c;
+  padding: 22px 16px;
+  overflow-y: auto;
 }
 
-/* Chat list */
-
-.chat-item {
-  background: transparent !important;
-  color: var(--white) !important;
-  border: 1px solid transparent !important;
-  border-radius: 12px;
-  transition: 0.2s ease;
-}
-
-.chat-item:hover {
-  background: #21172d !important;
-  border-color: #493060 !important;
-}
-
-.chat-item.selected {
-  background: #241631 !important;
-  border-color: #70419a !important;
-  box-shadow: inset 3px 0 #9b5bd4;
-}
-
-/* Right conversation area */
-
-.chat-area {
-  background:
-    radial-gradient(
-      ellipse at 80% 10%,
-      rgba(91, 43, 133, 0.13),
-      transparent 45%
-    ),
-    #070609 !important;
-}
-
-/* Chat header */
-
-.chat-header {
-  background: rgba(15, 12, 20, 0.95) !important;
-  border-bottom: 1px solid #292035 !important;
-}
-
-/* Message area */
-
-.messages {
-  background: transparent !important;
-  padding: 24px;
-}
-
-/* Message bubbles */
-
-.message .bubble {
-  border-radius: 15px !important;
-  padding: 12px 16px !important;
-  background: #191520 !important;
-  border: 1px solid #30263b;
-}
-
-.message.sent .bubble {
-  background: #171b1a !important;
-  border-color: #244b39 !important;
-}
-
-.message.received .bubble {
-  background: #17131e !important;
-  border-color: #382747 !important;
-}
-
-/* Sent message text */
-
-.message.sent .bubble p {
-  color: var(--sent) !important;
-}
-
-/* Failed or pending message text */
-
-.message.pending .bubble p,
-.message.failed .bubble p {
-  color: var(--failed) !important;
-}
-
-/* Composer */
-
-.composer {
-  background: #100d16 !important;
-  border: 1px solid #332442 !important;
-  border-radius: 16px;
-  margin: 14px;
-  padding: 8px;
-}
-
-.composer input {
-  background: #191520 !important;
-  color: white !important;
-  border: 1px solid #382b47 !important;
-  border-radius: 10px;
-}
-
-.composer input:focus {
-  border-color: #8951b7 !important;
-  outline: none;
-  box-shadow: 0 0 12px rgba(132, 61, 202, 0.2);
-}
-
-/* Buttons */
-
-button.primary,
-button.send,
-button:not(.chat-item) {
-  transition: 0.2s ease;
-}
-
-button.send,
-button.primary {
-  background: linear-gradient(135deg, #512778, #783db0) !important;
-  color: white !important;
-  border: 1px solid #9257c2 !important;
-  border-radius: 10px;
-}
-
-button.send:hover,
-button.primary:hover {
-  box-shadow: 0 0 18px rgba(132, 61, 202, 0.4);
-  transform: translateY(-1px);
-}
-
-/* Avatars */
-
-.avatar {
-  background: linear-gradient(135deg, #46245e, #21152e) !important;
-  color: white !important;
-  border: 1px solid #754a91;
-}
-
-/* Inputs and dialogs */
-
-input,
-textarea {
+.side-brand {
   color: white;
 }
 
-dialog {
-  background: #110d18 !important;
+.side-brand span {
+  color: #b77aff;
+}
+
+.mini-mark {
+  background: linear-gradient(135deg, #7136a8, #32164c);
+  box-shadow: 0 0 18px #843dca55;
+}
+
+.profile {
+  background: #1a1224;
+  border: 1px solid #39254c;
+  border-radius: 15px;
+}
+
+.sidebar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+#addFriendButton,
+#newGroupButton {
+  background: #21142e;
+  color: white;
+  border: 1px solid #583477;
+  border-radius: 11px;
+}
+
+#addFriendButton:hover,
+#newGroupButton:hover {
+  background: #38204c;
+  box-shadow: 0 0 14px #843dca44;
+}
+
+#chatSearch {
+  background: #171020 !important;
   color: white !important;
-  border: 1px solid #56366f !important;
-  border-radius: 18px;
+  border: 1px solid #39264c !important;
+  border-radius: 12px !important;
+}
+
+.chat-list {
+  flex: 1;
+}
+
+.chat-item {
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  margin-bottom: 6px;
+}
+
+.chat-item:hover,
+.chat-item.selected {
+  background: #281738 !important;
+  border-color: #70419a !important;
+  box-shadow: inset 3px 0 #ad70ed;
+}
+
+.chat-item .avatar {
+  background: linear-gradient(135deg, #7136a8, #29143d);
+  border: 1px solid #8653ad;
+}
+
+/* RIGHT CONVERSATION AREA */
+
+.conversation {
+  min-width: 0;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 80% 0%, #642b8b22, transparent 45%),
+    #08060c;
+}
+
+/* CHAT HEADER */
+
+.conversation-head {
+  background: #100b17;
+  border-bottom: 1px solid #39234c;
+}
+
+.conversation-head .avatar {
+  background: linear-gradient(135deg, #7136a8, #29143d);
+  border: 1px solid #965ac4;
+}
+
+.conversation-head h2 {
+  color: white;
+}
+
+/* MESSAGE AREA */
+
+.messages {
+  background: transparent;
+  padding: 28px;
+  gap: 16px;
+}
+
+/* MESSAGE BUBBLES */
+
+.message .bubble {
+  max-width: min(520px, 85%);
+  background: #191321;
+  border: 1px solid #382747;
+  border-radius: 15px;
+  padding: 13px 17px;
+  box-shadow: 0 5px 20px #0005;
+}
+
+.message.received .bubble {
+  background: #17111f;
+  border-color: #382747;
+}
+
+.message.sent .bubble {
+  background: #142019;
+  border-color: #28543b;
+  border-radius: 15px 5px 15px 15px;
+}
+
+/* SENT TEXT — GREEN */
+
+.message.sent .bubble p {
+  color: var(--green) !important;
+}
+
+/* PENDING / FAILED / UNSENT TEXT — BLUE */
+
+.message.pending .bubble p,
+.message.failed .bubble p,
+.message.unsent .bubble p {
+  color: var(--blue) !important;
+}
+
+/* COMPOSER */
+
+.composer {
+  margin: 14px;
+  padding: 10px;
+  gap: 10px;
+  background: #120d19;
+  border: 1px solid #432b59;
+  border-radius: 16px;
+}
+
+.composer input {
+  background: #1a1322;
+  border: 1px solid #432b59;
+  color: white;
+  border-radius: 11px;
+}
+
+.composer input:focus {
+  border-color: #a855f7;
+  box-shadow: 0 0 14px #a855f733;
+}
+
+/* PURPLE BUTTONS */
+
+.send,
+.primary {
+  background: linear-gradient(135deg, #7136a8, #a044d6) !important;
+  color: white !important;
+  border: 1px solid #b477e7 !important;
+  border-radius: 11px;
+}
+
+.send:hover,
+.primary:hover {
+  box-shadow: 0 0 20px #a855f766;
+}
+
+/* DIALOG */
+
+dialog {
+  background: #130d1c !important;
+  color: white;
+  border: 1px solid #70419a !important;
+  box-shadow: 0 0 35px #7136a833;
 }
 
 .dialog-card {
-  background: #110d18 !important;
-  color: white !important;
+  background: #130d1c;
 }
 
-/* Scrollbars */
+/* SCROLLBARS */
 
 * {
-  scrollbar-color: #49305f #0b090e;
+  scrollbar-color: #583477 #100b17;
   scrollbar-width: thin;
 }
 
-/* Mobile layout */
+/* MOBILE */
 
 @media (max-width: 700px) {
-  .sidebar,
-  .chat-sidebar,
-  aside {
-    max-width: 38%;
+  .app-shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding: 12px 7px;
+  }
+
+  .side-brand {
+    justify-content: center;
+    margin: 0 0 20px;
+  }
+
+  .side-brand strong,
+  .profile > div:not(.avatar),
+  .chat-item > span:not(.avatar),
+  .side-heading {
+    display: none;
+  }
+
+  .sidebar-actions {
+    grid-template-columns: 1fr;
+  }
+
+  #addFriendButton,
+  #newGroupButton {
+    padding: 9px 2px;
+    font-size: 11px;
+  }
+
+  .profile {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .profile .icon-button {
+    display: none;
+  }
+
+  .chat-item {
+    justify-content: center;
+    padding: 9px 0;
+  }
+
+  .conversation-head {
+    padding: 0 12px;
   }
 
   .messages {
-    padding: 12px;
+    padding: 13px;
+  }
+
+  .composer {
+    margin: 8px;
+    padding: 8px;
   }
 }
