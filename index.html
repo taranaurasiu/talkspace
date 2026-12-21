@@ -8,13 +8,11 @@
   <title>TalkSpace — Your people. Your space.</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
 
   <!-- LOGIN AND SIGNUP -->
   <main id="authView" class="auth-shell">
     <section class="auth-card">
-
       <div class="brand-mark">✦</div>
       <div class="brand">Talk<span>Space</span></div>
       <p class="tagline">Your people. Your space.</p>
@@ -28,23 +26,18 @@
         <label>Gmail address
           <input type="email" id="signupEmail" placeholder="you@gmail.com" required>
         </label>
-
         <label>Username
           <input id="signupUsername" placeholder="@yourusername" minlength="3" maxlength="24" required>
         </label>
-
         <label>Password
           <input type="password" id="signupPassword" placeholder="Create a password" minlength="8" required>
         </label>
-
         <label>Confirm password
           <input type="password" id="confirmPassword" placeholder="Enter password again" required>
         </label>
-
         <label>Choose your friend code
           <input id="signupCode" placeholder="Your unique friend code" minlength="4" maxlength="20" required>
         </label>
-
         <button class="primary" type="submit">Create account</button>
       </form>
 
@@ -52,38 +45,23 @@
         <label>Gmail address
           <input type="email" id="loginEmail" placeholder="you@gmail.com" required>
         </label>
-
         <label>Password
           <input type="password" id="loginPassword" placeholder="Your password" required>
         </label>
-
-        <button type="button" class="text-button" id="forgotButton">
-          Forgot password?
-        </button>
-
+        <button type="button" class="text-button" id="forgotButton">Forgot password?</button>
         <button class="primary" type="submit">Log in</button>
-        <button class="google" type="button" id="googleButton">
-          Continue with Google
-        </button>
+        <button class="google" type="button" id="googleButton">Continue with Google</button>
       </form>
 
-      <p class="notice" id="authNotice" role="status">
-        Welcome to TalkSpace!
-      </p>
-
-      <p class="fineprint">
-        Designed for a safer, more connected community.
-      </p>
-
+      <p class="notice" id="authNotice" role="status">Welcome to TalkSpace!</p>
+      <p class="fineprint">Designed for a safer, more connected community.</p>
     </section>
   </main>
-
 
   <!-- MAIN APP -->
   <main id="appView" class="app-shell hidden">
 
     <aside class="sidebar">
-
       <div class="side-brand">
         <div class="mini-mark">✦</div>
         <strong>Talk<span>Space</span></strong>
@@ -101,6 +79,7 @@
       <div class="sidebar-actions">
         <button id="addFriendButton">＋ Add friend</button>
         <button id="newGroupButton">＋ New group</button>
+        <button id="talkAIButton">✦ TalkAI</button>
       </div>
 
       <input id="chatSearch" placeholder="Search conversations…" autocomplete="off">
@@ -114,13 +93,10 @@
           </span>
         </button>
       </div>
-
     </aside>
 
-
-    <!-- CHAT AREA -->
-    <section class="chat-area">
-
+    <!-- NORMAL CHAT AREA -->
+    <section class="chat-area" id="normalChatView">
       <header class="chat-header">
         <div class="avatar" id="activeAvatar">T</div>
         <div>
@@ -133,7 +109,7 @@
         <div class="message received">
           <div class="bubble">
             <b>TalkSpace</b>
-            <p>This is a demo chat screen. Real-time messaging will be connected in a later step.</p>
+            <p>Welcome to TalkSpace!</p>
           </div>
         </div>
       </div>
@@ -143,11 +119,53 @@
         <input id="messageInput" placeholder="Write a message…" autocomplete="off">
         <button class="send" type="submit">Send</button>
       </form>
+    </section>
 
+    <!-- TALKAI AREA -->
+    <section class="chat-area hidden" id="talkAIView">
+      <header class="chat-header">
+        <div class="avatar">✦</div>
+        <div>
+          <h2>TalkAI</h2>
+          <p>Your AI. Your space.</p>
+        </div>
+        <button type="button" id="talkAINewChat">＋ New chat</button>
+      </header>
+
+      <div class="talkai-modes">
+        <button type="button" class="talkai-mode active" data-mode="smart">
+          ✦ Smart
+        </button>
+        <button type="button" class="talkai-mode" data-mode="friendly">
+          ☺ Friendly
+        </button>
+        <button type="button" class="talkai-mode" data-mode="study">
+          📚 Study
+        </button>
+      </div>
+
+      <div id="talkAIMessages" class="messages">
+        <div class="message received">
+          <div class="bubble">
+            <b>TalkAI</b>
+            <p>Hey! I'm TalkAI. What would you like to talk about?</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="talkAIForm" class="composer">
+        <input
+          id="talkAIInput"
+          placeholder="Ask TalkAI anything..."
+          autocomplete="off"
+          maxlength="4000"
+          required
+        >
+        <button class="send" type="submit">Send</button>
+      </form>
     </section>
 
   </main>
-
 
   <!-- DIALOG -->
   <dialog id="simpleDialog">
@@ -156,14 +174,11 @@
       <h2 id="dialogTitle">TalkSpace</h2>
       <p id="dialogText"></p>
       <input id="dialogInput" placeholder="Enter details">
-     <button type="button" class="primary" id="dialogAction">
-  Continue
-</button>
+      <button type="button" class="primary" id="dialogAction">Continue</button>
     </form>
   </dialog>
 
-
-  <!-- SUPABASE: LOAD ONCE -->
+  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
@@ -177,10 +192,7 @@
     );
   </script>
 
-  <!-- APP JAVASCRIPT: LOAD ONCE, LAST -->
   <script src="app.js"></script>
 
 </body>
 </html>
-
-
