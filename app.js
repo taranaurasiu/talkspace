@@ -412,7 +412,125 @@ window.openTalkSpaceConversation(
 
   showNotice('Found ' + data[0].username + '! Friend selected.');
 });
+// ===============================
+// FRIEND SYSTEM
+// ===============================
 
+window.talkspaceRecipientId = null;
+
+function addFriendToSidebar(userId, username) {
+  const chatList = document.querySelector('.chat-list');
+
+  if (chatList.querySelector(`[data-user-id="${userId}"]`)) return;
+
+  const item = document.createElement('button');
+  item.className = 'chat-item';
+  item.dataset.userId = userId;
+
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar';
+  avatar.textContent = username.charAt(0).toUpperCase();
+
+  const details = document.createElement('span');
+
+  const name = document.createElement('b');
+  name.textContent = username;
+
+  const preview = document.createElement('small');
+  preview.textContent = 'Start a conversation';
+
+  details.appendChild(name);
+  details.appendChild(preview);
+  item.appendChild(avatar);
+  item.appendChild(details);
+
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.chat-item').forEach(chat => {
+      chat.classList.remove('active');
+    });
+
+    item.classList.add('active');
+    showNormalChat();
+    window.openTalkSpaceConversation(userId, username);
+  });
+
+  chatList.appendChild(item);
+}
+
+$('addFriendButton').addEventListener('click', () => {
+  showDialog(
+    'Add a friend',
+    'Enter their exact TalkSpace friend code.',
+    'Friend code'
+  );
+});
+
+$('dialogAction').addEventListener('click', async (event) => {
+  event.preventDefault();
+
+  const friendCode = $('dialogInput').value.trim();
+
+  if (!friendCode) {
+    showNotice('Enter a friend code first.');
+    return;
+  }
+
+  const { data, error } = await db.rpc(
+    'find_user_by_friend_code',
+    { p_friend_code: friendCode }
+  );
+
+  if (error) {
+    showNotice('Search failed: ' + error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    showNotice('No user found with that friend code.');
+    return;
+  }
+
+  const friend = data[0];
+
+  if (friend.user_id === talkspaceCurrentUser.id) {
+    showNotice("You can't add yourself!");
+    return;
+  }
+
+  const ids = [
+    talkspaceCurrentUser.id,
+    friend.user_id
+  ].sort();
+
+  const { error: saveError } = await db
+    .from('friendships')
+    .upsert({
+      user1_id: ids[0],
+      user2_id: ids[1]
+    }, {
+      onConflict: 'user1_id,user2_id',
+      ignoreDuplicates: true
+    });
+
+  if (saveError) {
+    showNotice('Could not save friend: ' + saveError.message);
+    return;
+  }
+
+  window.talkspaceRecipientId = friend.user_id;
+
+  addFriendToSidebar(friend.user_id, friend.username);
+
+  window.openTalkSpaceConversation(
+    friend.user_id,
+    friend.username
+  );
+
+  $('simpleDialog').close();
+  $('dialogInput').value = '';
+
+  showNotice('Friend added: ' + friend.username + '!');
+});
 // ===============================
 // TALKAI CONNECTION
 // ===============================
