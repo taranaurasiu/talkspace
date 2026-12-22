@@ -1065,3 +1065,156 @@ dialog {
   box-shadow: 0 0 18px #a020ff, 0 0 35px #9500ff;
   transform: translateY(-2px);
 }
+
+
+/* DISCORD-STYLE TALKSPACE LAYOUT */
+
+/* Main app layout */
+.app-shell {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* LEFT SIDEBAR */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #171326;
+  border-right: 1px solid #30264a;
+  padding: 18px 12px;
+}
+
+.sidebar .profile {
+  margin-bottom: 20px;
+}
+
+#chatSearch {
+  width: 100%;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.chat-item:hover {
+  background: #29213d;
+}
+
+.chat-item.active {
+  background: #382754;
+}
+
+/* RIGHT CHAT AREA */
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: #0e0b18;
+}
+
+/* Chat header */
+.chat-header {
+  display: flex;
+  align-items: center;
+  min-height: 65px;
+  padding: 0 22px;
+  background: #171326;
+  border-bottom: 1px solid #30264a;
+}
+
+/* Messages */
+.chat-area .messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px;
+}
+
+/* Message composer */
+.chat-area .composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: #171326;
+  border-top: 1px solid #30264a;
+}
+
+/* TalkAI button */
+#talkAIButton {
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #793bff, #b34cff);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#talkAIButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px #873dff80;
+}
+
+/* MOBILE LAYOUT */
+@media (max-width: 700px) {
+  .app-shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding: 12px 6px;
+  }
+
+  .sidebar .profile,
+  .sidebar .profile span,
+  #chatSearch {
+    display: none;
+  }
+
+  .chat-item {
+    justify-content: center;
+    padding: 10px 4px;
+  }
+
+  .chat-item .chat-name,
+  .chat-item .chat-preview {
+    display: none;
+  }
+
+  .chat-header {
+    padding: 0 12px;
+  }
+
+  .chat-area .messages {
+    padding: 12px;
+  }
+
+  .chat-area .composer {
+    padding: 10px;
+  }
+}
