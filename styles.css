@@ -1049,3 +1049,19 @@ dialog {
     padding: 8px;
   }
 }
+
+/* TALKAI ELECTRIC PURPLE BUTTON */
+#talkAIButton {
+  background: linear-gradient(135deg, #8b00ff, #bd00ff) !important;
+  color: #ffffff !important;
+  border: 1px solid #c66bff !important;
+  box-shadow: 0 0 12px #9500ff, 0 0 25px #7200ff80;
+  font-weight: 700;
+  transition: 0.25s ease;
+}
+
+#talkAIButton:hover {
+  background: linear-gradient(135deg, #a020ff, #d000ff) !important;
+  box-shadow: 0 0 18px #a020ff, 0 0 35px #9500ff;
+  transform: translateY(-2px);
+}
