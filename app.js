@@ -412,3 +412,148 @@ window.openTalkSpaceConversation(
 
   showNotice('Found ' + data[0].username + '! Friend selected.');
 });
+
+// ===============================
+// TALKAI CONNECTION
+// ===============================
+
+const talkAIButton = $('talkAIButton');
+const talkAIView = $('talkAIView');
+const talkAINewChat = $('talkAINewChat');
+const talkAIMessages = $('talkAIMessages');
+const talkAIForm = $('talkAIForm');
+const talkAIInput = $('talkAIInput');
+
+let talkAIMode = 'smart';
+
+function showTalkAI() {
+  document.querySelectorAll('.chat-area').forEach(area => {
+    area.classList.toggle('hidden', area !== talkAIView);
+  });
+}
+
+function showNormalChat() {
+  talkAIView.classList.add('hidden');
+
+  const normalChat = document.querySelector(
+    '.chat-area:not(#talkAIView)'
+  );
+
+  if (normalChat) normalChat.classList.remove('hidden');
+}
+
+function addTalkAIMessage(content, type = 'received') {
+  const row = document.createElement('div');
+  row.className = `message ${type}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const p = document.createElement('p');
+  p.textContent = content;
+
+  bubble.appendChild(p);
+  row.appendChild(bubble);
+  talkAIMessages.appendChild(row);
+
+  talkAIMessages.scrollTop = talkAIMessages.scrollHeight;
+
+  return row;
+}
+
+// Open TalkAI
+talkAIButton.addEventListener('click', showTalkAI);
+
+// Return to normal chats
+document.querySelectorAll('.chat-item').forEach(item => {
+  item.addEventListener('click', showNormalChat);
+});
+
+// Select AI mode
+talkAIView.querySelectorAll('[data-mode]').forEach(button => {
+  button.addEventListener('click', () => {
+    talkAIMode = button.dataset.mode;
+
+    talkAIView.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.classList.toggle('active', btn === button);
+    });
+  });
+});
+
+// Start a new chat
+talkAINewChat.addEventListener('click', () => {
+  talkAIMessages.innerHTML = '';
+
+  addTalkAIMessage(
+    'Hey! I am TalkAI. What would you like to talk about?'
+  );
+});
+
+// Send message to TalkAI
+talkAIForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const message = talkAIInput.value.trim();
+
+  if (!message) return;
+
+  if (!db) {
+    addTalkAIMessage('Database connection unavailable.');
+    return;
+  }
+
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) {
+    addTalkAIMessage('Please log in to use TalkAI.');
+    return;
+  }
+
+  addTalkAIMessage(message, 'sent');
+  talkAIInput.value = '';
+  talkAIInput.disabled = true;
+
+  const sendButton = talkAIForm.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (sendButton) sendButton.disabled = true;
+
+  const loadingMessage = addTalkAIMessage(
+    'TalkAI is thinking...'
+  );
+
+  try {
+    const { data, error } = await db.functions.invoke('talkai', {
+      body: {
+        message,
+        mode: talkAIMode
+      }
+    });
+
+    if (error) throw error;
+
+    loadingMessage.remove();
+
+    if (!data || !data.reply) {
+      throw new Error('TalkAI returned an empty response.');
+    }
+
+    addTalkAIMessage(data.reply);
+
+  } catch (error) {
+    loadingMessage.remove();
+
+    console.error('TalkAI error:', error);
+
+    addTalkAIMessage(
+      'Sorry! TalkAI could not respond. Please try again.'
+    );
+  } finally {
+    talkAIInput.disabled = false;
+
+    if (sendButton) sendButton.disabled = false;
+
+    talkAIInput.focus();
+  }
+});
