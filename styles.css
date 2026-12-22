@@ -1218,3 +1218,291 @@ dialog {
     padding: 10px;
   }
 }
+/* =================================
+   TALKSPACE - WHATSAPP WEB DESIGN
+================================= */
+
+/* Main layout */
+.app-shell {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  width: 100%;
+  height: 100vh;
+  background: #0b141a;
+  overflow: hidden;
+}
+
+/* LEFT SIDEBAR */
+.sidebar {
+  background: #111b21;
+  border-right: 1px solid #26343d;
+  padding: 0;
+  height: 100vh;
+  overflow-y: auto;
+  color: #e9edef;
+}
+
+/* Brand */
+.side-brand {
+  padding: 18px;
+  background: #202c33;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.side-brand strong {
+  font-size: 21px;
+  color: #e9edef;
+}
+
+.side-brand strong span {
+  color: #25d366;
+}
+
+/* Profile */
+.sidebar .profile {
+  background: #202c33;
+  padding: 16px;
+  margin: 0;
+  border-bottom: 1px solid #34434b;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar .profile b {
+  color: #e9edef;
+}
+
+/* Sidebar buttons */
+.sidebar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px;
+  background: #111b21;
+}
+
+.sidebar-actions button {
+  background: #202c33;
+  color: #d1d7db;
+  border: 1px solid #34434b;
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+#talkAIButton {
+  background: #075e54;
+  color: white;
+  border: none;
+}
+
+/* Search */
+#chatSearch {
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  margin: 12px;
+  padding: 12px 16px;
+  background: #202c33;
+  color: #e9edef;
+  border: none;
+  border-radius: 8px;
+  outline: none;
+}
+
+/* Chat list */
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.chat-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  text-align: left;
+  color: #e9edef;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #26343d;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.chat-item:hover {
+  background: #202c33;
+}
+
+.chat-item.active {
+  background: #2a3942;
+}
+
+/* RIGHT CHAT AREA */
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+  background: #0b141a;
+}
+
+/* Chat header */
+.chat-header {
+  min-height: 65px;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #202c33;
+  border-bottom: 1px solid #34434b;
+  color: #e9edef;
+}
+
+.chat-header h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.chat-header p {
+  font-size: 13px;
+  color: #8696a0;
+  margin: 4px 0 0;
+}
+
+/* Message background */
+.chat-area .messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 25px;
+  background-color: #0b141a;
+  background-image:
+    radial-gradient(#ffffff08 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Message alignment */
+.message {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.message.sent {
+  justify-content: flex-end;
+}
+
+.message.received {
+  justify-content: flex-start;
+}
+
+/* Message bubbles */
+.message .bubble {
+  max-width: 65%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #202c33;
+  color: #e9edef;
+  overflow-wrap: anywhere;
+}
+
+.message.sent .bubble {
+  background: #005c4b;
+  color: #e9edef;
+}
+
+.message .bubble p {
+  margin: 5px 0;
+  line-height: 1.4;
+}
+
+/* Message composer */
+.chat-area .composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #202c33;
+  border-top: 1px solid #34434b;
+}
+
+.chat-area .composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  background: #2a3942;
+  color: #e9edef;
+  border: none;
+  border-radius: 9px;
+  outline: none;
+}
+
+.chat-area .composer input::placeholder {
+  color: #8696a0;
+}
+
+.chat-area .composer .send {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #00a884;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.chat-area .composer .send:hover {
+  background: #06cf9d;
+}
+
+/* TalkAI styling */
+.talkai-modes {
+  background: #202c33;
+  padding: 10px;
+}
+
+.talkai-mode {
+  background: #2a3942;
+  color: #e9edef;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 8px;
+}
+
+.talkai-mode.active {
+  background: #075e54;
+  color: white;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .app-shell {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .sidebar-actions button {
+    font-size: 10px;
+    padding: 7px;
+  }
+
+  .sidebar .profile {
+    padding: 10px 5px;
+  }
+
+  .sidebar .profile > div:not(.avatar),
+  .side-brand strong,
+  #chatSearch,
+  .chat-item span:not(.avatar) {
+    display: none;
+  }
+
+  .chat-item {
+    justify-content: center;
+    padding: 12px 4px;
+  }
+}
