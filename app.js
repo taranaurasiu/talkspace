@@ -330,6 +330,9 @@ function displayTalkSpaceMessage(message) {
 }
 
 window.openTalkSpaceConversation = async function(userId, username) {
+   showNormalChat();
+  $('welcomeScreen').classList.add('hidden');
+  $('normalConversationContent').classList.remove('hidden');
   talkspaceActiveRecipient = userId;
   talkspaceDisplayedMessages.clear();
 
