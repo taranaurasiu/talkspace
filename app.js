@@ -447,7 +447,7 @@ window.openTalkSpaceConversation(
 
 window.talkspaceRecipientId = null;
 
-function addFriendToSidebar(userId, username) {
+async function addFriendToSidebar(userId, username) {
   const chatList = document.querySelector('.chat-list');
 
   if (chatList.querySelector(`[data-user-id="${userId}"]`)) return;
@@ -466,7 +466,7 @@ function addFriendToSidebar(userId, username) {
   name.textContent = username;
 
   const preview = document.createElement('small');
-  preview.textContent = 'Start a conversation';
+  preview.textContent = 'Loading messages...';
 
   details.appendChild(name);
   details.appendChild(preview);
@@ -477,6 +477,40 @@ function addFriendToSidebar(userId, username) {
     document.querySelectorAll('.chat-item').forEach(chat => {
       chat.classList.remove('active');
     });
+
+    item.classList.add('active');
+    showNormalChat();
+    window.openTalkSpaceConversation(userId, username);
+  });
+
+  chatList.appendChild(item);
+
+  const { data, error } = await db
+    .from('messages')
+    .select('content, created_at')
+    .or(
+      `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
+    )
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  if (error) {
+    console.error('Could not load chat preview:', error);
+    preview.textContent = 'Start a conversation';
+    return;
+  }
+
+  if (data && data.length > 0) {
+    const latest = data[0];
+
+    preview.textContent =
+      latest.content.length > 28
+        ? latest.content.slice(0, 28) + '...'
+        : latest.content;
+  } else {
+    preview.textContent = 'Start a conversation';
+  }
+}
 
     item.classList.add('active');
     showNormalChat();
