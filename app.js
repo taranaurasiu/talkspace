@@ -258,7 +258,7 @@ async function initializeTalkSpaceMessaging() {
   }
 
   talkspaceCurrentUser = data.user;
-
+await loadTalkSpaceFriends();
   db.channel('talkspace-live-messages')
     .on(
       'postgres_changes',
