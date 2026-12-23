@@ -394,59 +394,11 @@ $('messageForm').addEventListener('submit', async event => {
 initializeTalkSpaceMessaging();
 
 
-// Friend code search
-window.talkspaceRecipientId = null;
-
-$('addFriendButton').addEventListener('click', () => {
-  showDialog(
-    'Add a friend',
-    'Enter their exact TalkSpace friend code.',
-    'Friend code'
-  );
-});
-
-$('dialogAction').addEventListener('click', async (event) => {
-  event.preventDefault();
-
-  const friendCode = $('dialogInput').value.trim();
-
-  if (!friendCode) {
-    showNotice('Enter a friend code first.');
-    return;
-  }
-
-  const { data, error } = await db.rpc(
-    'find_user_by_friend_code',
-    { p_friend_code: friendCode }
-  );
-
-  if (error) {
-    showNotice('Search failed: ' + error.message);
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    showNotice('No user found with that friend code.');
-    return;
-  }
-
-  window.talkspaceRecipientId = data[0].user_id;
-  
-window.openTalkSpaceConversation(
-  data[0].user_id,
-  data[0].username
-);
-  $('simpleDialog').close();
-  $('dialogInput').value = '';
-
-  showNotice('Found ' + data[0].username + '! Friend selected.');
-});
-// ===============================
 // FRIEND SYSTEM
-// ===============================
 
 window.talkspaceRecipientId = null;
 
+// Add friend to sidebar
 async function addFriendToSidebar(userId, username) {
   const chatList = document.querySelector('.chat-list');
 
@@ -512,14 +464,7 @@ async function addFriendToSidebar(userId, username) {
   }
 }
 
-    item.classList.add('active');
-    showNormalChat();
-    window.openTalkSpaceConversation(userId, username);
-  });
-
-  chatList.appendChild(item);
-}
-
+// Open Add Friend dialog
 $('addFriendButton').addEventListener('click', () => {
   showDialog(
     'Add a friend',
@@ -528,6 +473,7 @@ $('addFriendButton').addEventListener('click', () => {
   );
 });
 
+// Find and save friend
 $('dialogAction').addEventListener('click', async (event) => {
   event.preventDefault();
 
