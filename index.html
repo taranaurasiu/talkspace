@@ -9,6 +9,51 @@
   <link rel="stylesheet" href="styles.css">
 
   <style>
+    /* TALKSPACE LOGOS */
+    .side-brand .mini-mark {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #17112e, #25204a);
+      border: 1px solid #8265ff;
+      box-shadow: 0 0 15px #713cff, 0 0 28px #276bff55;
+      color: white;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+
+    .welcome-logo {
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 32px;
+      background: linear-gradient(145deg, #17112e, #090d20);
+      border: 2px solid #8265ff;
+      box-shadow:
+        0 0 18px #713cff,
+        0 0 45px #713cff88,
+        0 0 70px #269dff55,
+        inset 0 0 22px #713cff44;
+    }
+
+    .welcome-mark {
+      font-size: 43px;
+      font-weight: 950;
+      letter-spacing: -7px;
+      padding-right: 7px;
+      color: white;
+      text-shadow:
+        0 0 12px #a78bfa,
+        0 0 25px #713cff,
+        0 0 35px #269dff;
+    }
+
     /* WELCOME SCREEN */
     #welcomeScreen {
       flex: 1;
@@ -26,21 +71,6 @@
 
     #welcomeScreen.hidden {
       display: none !important;
-    }
-
-    .welcome-logo {
-      font-size: 64px;
-      font-weight: 900;
-      color: white;
-      letter-spacing: -5px;
-      text-shadow:
-        0 0 12px #8b5cf6,
-        0 0 28px #6335ff,
-        0 0 48px #269dff;
-    }
-
-    .welcome-logo span {
-      color: #a78bfa;
     }
 
     .welcome-actions {
@@ -161,7 +191,7 @@
     <aside class="sidebar">
 
       <div class="side-brand">
-        <div class="mini-mark">✦</div>
+        <div class="mini-mark">TS</div>
         <strong>Talk<span>Space</span></strong>
       </div>
 
@@ -201,7 +231,7 @@
       <div id="welcomeScreen">
 
         <div class="welcome-logo">
-          T<span>.</span>
+          <span class="welcome-mark">TS</span>
         </div>
 
         <div class="welcome-actions">
@@ -366,4 +396,6 @@
 
 </body>
 </html>
+
+
 
