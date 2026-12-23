@@ -248,7 +248,36 @@ document.querySelectorAll('.chat-item').forEach(item => {
 let talkspaceCurrentUser = null;
 let talkspaceActiveRecipient = null;
 const talkspaceDisplayedMessages = new Set();
+async function loadTalkSpaceFriends() {
+  const { data, error } = await db
+    .from('friendships')
+    .select('*')
+    .or(
+      `user1_id.eq.${talkspaceCurrentUser.id},user2_id.eq.${talkspaceCurrentUser.id}`
+    );
 
+  if (error) {
+    console.error('Could not load friends:', error);
+    return;
+  }
+
+  for (const friendship of data) {
+    const friendId =
+      friendship.user1_id === talkspaceCurrentUser.id
+        ? friendship.user2_id
+        : friendship.user1_id;
+
+    const { data: profile, error: profileError } = await db
+      .from('profiles')
+      .select('username')
+      .eq('id', friendId)
+      .single();
+
+    if (!profileError && profile) {
+      addFriendToSidebar(friendId, profile.username);
+    }
+  }
+}
 async function initializeTalkSpaceMessaging() {
   const { data, error } = await db.auth.getUser();
 
