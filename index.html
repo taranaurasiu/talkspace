@@ -4,10 +4,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080f1d">
+  <meta name="theme-color" content="#000000">
   <title>TalkSpace — Your people. Your space.</title>
   <link rel="stylesheet" href="styles.css">
+
+  <style>
+    /* WELCOME SCREEN */
+    #welcomeScreen {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 34px;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+
+    #welcomeScreen.hidden {
+      display: none !important;
+    }
+
+    .welcome-logo {
+      font-size: 64px;
+      font-weight: 900;
+      color: white;
+      letter-spacing: -5px;
+      text-shadow:
+        0 0 12px #8b5cf6,
+        0 0 28px #6335ff,
+        0 0 48px #269dff;
+    }
+
+    .welcome-logo span {
+      color: #a78bfa;
+    }
+
+    .welcome-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .welcome-action {
+      background: #fff !important;
+      color: #080808 !important;
+      border: none !important;
+      border-radius: 14px !important;
+      padding: 17px 27px !important;
+      min-width: 155px;
+      font-size: 15px !important;
+      font-weight: 750 !important;
+      cursor: pointer;
+      transition: transform .2s, background .2s;
+    }
+
+    .welcome-action:hover {
+      background: #e8e8e8 !important;
+      transform: translateY(-3px);
+    }
+
+    #normalConversationContent {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #normalConversationContent.hidden {
+      display: none !important;
+    }
+
+    #normalChatView {
+      background: #000 !important;
+    }
+
+    @media (max-width: 650px) {
+      .welcome-actions {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .welcome-action {
+        width: 100%;
+        max-width: 260px;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
   <!-- LOGIN AND SIGNUP -->
@@ -26,18 +116,23 @@
         <label>Gmail address
           <input type="email" id="signupEmail" placeholder="you@gmail.com" required>
         </label>
+
         <label>Username
           <input id="signupUsername" placeholder="@yourusername" minlength="3" maxlength="24" required>
         </label>
+
         <label>Password
           <input type="password" id="signupPassword" placeholder="Create a password" minlength="8" required>
         </label>
+
         <label>Confirm password
           <input type="password" id="confirmPassword" placeholder="Enter password again" required>
         </label>
+
         <label>Choose your friend code
           <input id="signupCode" placeholder="Your unique friend code" minlength="4" maxlength="20" required>
         </label>
+
         <button class="primary" type="submit">Create account</button>
       </form>
 
@@ -45,9 +140,11 @@
         <label>Gmail address
           <input type="email" id="loginEmail" placeholder="you@gmail.com" required>
         </label>
+
         <label>Password
           <input type="password" id="loginPassword" placeholder="Your password" required>
         </label>
+
         <button type="button" class="text-button" id="forgotButton">Forgot password?</button>
         <button class="primary" type="submit">Log in</button>
         <button class="google" type="button" id="googleButton">Continue with Google</button>
@@ -62,6 +159,7 @@
   <main id="appView" class="app-shell hidden">
 
     <aside class="sidebar">
+
       <div class="side-brand">
         <div class="mini-mark">✦</div>
         <strong>Talk<span>Space</span></strong>
@@ -93,36 +191,70 @@
           </span>
         </button>
       </div>
+
     </aside>
 
     <!-- NORMAL CHAT AREA -->
     <section class="chat-area" id="normalChatView">
-      <header class="chat-header">
-        <div class="avatar" id="activeAvatar">T</div>
-        <div>
-          <h2 id="activeTitle">TalkSpace</h2>
-          <p id="activeSubtitle">Your people. Your space.</p>
-        </div>
-      </header>
 
-      <div id="messages" class="messages">
-        <div class="message received">
-          <div class="bubble">
-            <b>TalkSpace</b>
-            <p>Welcome to TalkSpace!</p>
-          </div>
+      <!-- WELCOME SCREEN -->
+      <div id="welcomeScreen">
+
+        <div class="welcome-logo">
+          T<span>.</span>
         </div>
+
+        <div class="welcome-actions">
+          <button
+            type="button"
+            class="welcome-action"
+            id="welcomeAddFriendButton">
+            ＋ Add Friend
+          </button>
+
+          <button
+            type="button"
+            class="welcome-action"
+            id="welcomeInviteButton">
+            ↗ Invite a Friend
+          </button>
+
+          <button
+            type="button"
+            class="welcome-action"
+            id="welcomeTalkAIButton">
+            ✦ TalkAI
+          </button>
+        </div>
+
       </div>
 
-      <form id="messageForm" class="composer">
-        <button type="button" class="icon-button" title="Attachment demo">＋</button>
-        <input id="messageInput" placeholder="Write a message…" autocomplete="off">
-        <button class="send" type="submit">Send</button>
-      </form>
+      <!-- ACTUAL CONVERSATION -->
+      <div id="normalConversationContent" class="hidden">
+
+        <header class="chat-header">
+          <div class="avatar" id="activeAvatar">T</div>
+          <div>
+            <h2 id="activeTitle">TalkSpace</h2>
+            <p id="activeSubtitle">Your people. Your space.</p>
+          </div>
+        </header>
+
+        <div id="messages" class="messages"></div>
+
+        <form id="messageForm" class="composer">
+          <button type="button" class="icon-button" title="Attachment demo">＋</button>
+          <input id="messageInput" placeholder="Write a message…" autocomplete="off">
+          <button class="send" type="submit">Send</button>
+        </form>
+
+      </div>
+
     </section>
 
     <!-- TALKAI AREA -->
     <section class="chat-area hidden" id="talkAIView">
+
       <header class="chat-header">
         <div class="avatar">✦</div>
         <div>
@@ -136,9 +268,11 @@
         <button type="button" class="talkai-mode active" data-mode="smart">
           ✦ Smart
         </button>
+
         <button type="button" class="talkai-mode" data-mode="friendly">
           ☺ Friendly
         </button>
+
         <button type="button" class="talkai-mode" data-mode="study">
           📚 Study
         </button>
@@ -163,6 +297,7 @@
         >
         <button class="send" type="submit">Send</button>
       </form>
+
     </section>
 
   </main>
@@ -194,5 +329,41 @@
 
   <script src="app.js"></script>
 
+  <!-- WELCOME BUTTON CONNECTIONS -->
+  <script>
+    document.getElementById('welcomeAddFriendButton')
+      .addEventListener('click', () => {
+        document.getElementById('addFriendButton').click();
+      });
+
+    document.getElementById('welcomeTalkAIButton')
+      .addEventListener('click', () => {
+        document.getElementById('talkAIButton').click();
+      });
+
+    document.getElementById('welcomeInviteButton')
+      .addEventListener('click', async () => {
+        const invite = {
+          title: 'Join me on TalkSpace',
+          text: 'Come chat with me on TalkSpace!',
+          url: window.location.href
+        };
+
+        try {
+          if (navigator.share) {
+            await navigator.share(invite);
+          } else {
+            await navigator.clipboard.writeText(invite.url);
+            alert('TalkSpace link copied!');
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') {
+            alert('Could not share the link. Please try again.');
+          }
+        }
+      });
+  </script>
+
 </body>
 </html>
+
