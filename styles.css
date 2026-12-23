@@ -1506,3 +1506,124 @@ dialog {
     padding: 12px 4px;
   }
 }
+/* TALKSPACE PREMIUM DESIGN */
+
+/* Sidebar polish */
+.sidebar {
+  background: #111b21;
+}
+
+.side-brand {
+  min-height: 76px;
+  border-bottom: 1px solid #26343d;
+}
+
+.chat-item {
+  min-height: 76px;
+  padding: 14px 16px;
+  transition: background 0.2s ease;
+}
+
+.chat-item:hover {
+  background: #202c33;
+}
+
+.chat-item.active {
+  background: #2a3942;
+}
+
+.chat-item .avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/* Chat header */
+.chat-header {
+  min-height: 70px;
+  padding: 0 24px;
+  box-shadow: 0 2px 8px #0002;
+}
+
+/* Chat wallpaper */
+.chat-area .messages {
+  background-color: #0b141a;
+  background-image:
+    radial-gradient(#ffffff09 1px, transparent 1px);
+  background-size: 24px 24px;
+  padding: 24px;
+}
+
+/* Tighter message spacing */
+.chat-area .messages .message {
+  margin-bottom: 14px;
+}
+
+/* Message bubbles */
+.chat-area .message .bubble {
+  max-width: 70%;
+  padding: 11px 15px;
+  border-radius: 12px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px #0003;
+  transition: transform 0.15s ease;
+}
+
+.chat-area .message.sent .bubble {
+  background: #005c4b;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-area .message.received .bubble {
+  background: #202c33;
+  border-bottom-left-radius: 4px;
+}
+
+/* Composer */
+.chat-area .composer {
+  min-height: 76px;
+  padding: 12px 20px;
+  gap: 14px;
+  background: #202c33;
+}
+
+.chat-area .composer input {
+  height: 48px;
+  padding: 0 18px;
+  font-size: 15px;
+  border-radius: 25px;
+  background: #2a3942;
+}
+
+.chat-area .composer .send {
+  border-radius: 25px;
+  padding: 13px 24px;
+  transition: 0.2s ease;
+}
+
+.chat-area .composer .send:hover {
+  transform: scale(1.04);
+}
+
+/* Scrollbars */
+.chat-area .messages::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-area .messages::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb {
+  background: #40515b;
+  border-radius: 10px;
+}
+
+/* Smooth transitions */
+.chat-item,
+.sidebar-actions button {
+  transition: background 0.2s ease,
+              transform 0.2s ease;
+}
+
+.sidebar-actions button:hover {
+  transform: translateY(-2px);
+}
