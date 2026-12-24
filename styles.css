@@ -782,3 +782,23 @@ dialog::backdrop {
     padding: 24px;
   }
 }
+/* TALKSPACE NEW SINGLE T LOGO */
+
+.mini-mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #080611;
+  border: 2px solid transparent;
+  background-image:
+    linear-gradient(#080611, #080611),
+    linear-gradient(135deg, #d000ff, #7136ff, #168cff);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: #fff;
+  font-size: 27px;
+  font-weight: 900;
+  box-shadow: 0 0 14px #8b00ff66, 0 0 25px #245bff33;
+}
