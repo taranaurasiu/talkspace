@@ -555,6 +555,7 @@ const talkAIForm = $('talkAIForm');
 const talkAIInput = $('talkAIInput');
 
 let talkAIMode = 'smart';
+let talkAIHistory = [];
 
 function showTalkAI() {
   document.querySelectorAll('.chat-area').forEach(area => {
