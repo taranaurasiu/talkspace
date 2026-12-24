@@ -1,3 +1,4 @@
+
 const $ = id => document.getElementById(id);
 
 const authView = $('authView');
@@ -5,8 +6,12 @@ const appView = $('appView');
 const notice = $('authNotice');
 const db = window.talkspaceDB;
 
+// ===============================
+// GENERAL HELPERS
+// ===============================
+
 function showNotice(message) {
-  notice.textContent = message;
+  if (notice) notice.textContent = message;
 }
 
 function showApp(user) {
@@ -15,6 +20,8 @@ function showApp(user) {
 
   $('profileName').textContent =
     user.user_metadata?.username || user.email || 'Your profile';
+
+  initializeTalkSpaceMessaging(user);
 }
 
 async function saveProfile(user) {
@@ -32,7 +39,10 @@ async function saveProfile(user) {
   if (error) throw error;
 }
 
-// Check existing login session
+// ===============================
+// LOGIN SESSION
+// ===============================
+
 if (!db) {
   showNotice('Database connection unavailable. Please refresh.');
 } else {
@@ -54,7 +64,10 @@ if (!db) {
   });
 }
 
-// Signup and login tabs
+// ===============================
+// SIGNUP AND LOGIN TABS
+// ===============================
+
 document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(tab => {
@@ -62,18 +75,23 @@ document.querySelectorAll('.tab').forEach(btn => {
     });
 
     $('signupForm').classList.toggle(
-      'hidden', btn.dataset.screen !== 'signup'
+      'hidden',
+      btn.dataset.screen !== 'signup'
     );
 
     $('loginForm').classList.toggle(
-      'hidden', btn.dataset.screen !== 'login'
+      'hidden',
+      btn.dataset.screen !== 'login'
     );
 
     showNotice('Welcome to TalkSpace!');
   });
 });
 
-// Create account
+// ===============================
+// CREATE ACCOUNT
+// ===============================
+
 $('signupForm').addEventListener('submit', async e => {
   e.preventDefault();
 
@@ -98,7 +116,9 @@ $('signupForm').addEventListener('submit', async e => {
   }
 
   if (!/^[a-zA-Z0-9_-]{4,20}$/.test(code)) {
-    return showNotice('Friend code must be 4–20 letters, numbers, _ or -.');
+    return showNotice(
+      'Friend code must be 4–20 letters, numbers, _ or -.'
+    );
   }
 
   showNotice('Creating your account...');
@@ -131,7 +151,10 @@ $('signupForm').addEventListener('submit', async e => {
   }
 });
 
-// Log in
+// ===============================
+// LOG IN
+// ===============================
+
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
 
@@ -158,7 +181,10 @@ $('loginForm').addEventListener('submit', async e => {
   }
 });
 
-// Password recovery
+// ===============================
+// PASSWORD RECOVERY
+// ===============================
+
 $('forgotButton').addEventListener('click', async () => {
   const email = $('loginEmail').value.trim();
 
@@ -173,18 +199,28 @@ $('forgotButton').addEventListener('click', async () => {
 
     if (error) throw error;
 
-    showNotice('Password reset instructions sent if that account exists.');
+    showNotice(
+      'Password reset instructions sent if that account exists.'
+    );
   } catch (err) {
     showNotice('Recovery error: ' + err.message);
   }
 });
 
-// Google sign-in placeholder
+// ===============================
+// GOOGLE SIGN-IN
+// ===============================
+
 $('googleButton').addEventListener('click', () => {
-  showNotice('Google sign-in needs to be configured in Supabase first.');
+  showNotice(
+    'Google sign-in needs to be configured in Supabase first.'
+  );
 });
 
-// Dialogs
+// ===============================
+// DIALOGS
+// ===============================
+
 function showDialog(title, desc, placeholder) {
   $('dialogTitle').textContent = title;
   $('dialogText').textContent = desc;
@@ -200,9 +236,10 @@ $('newGroupButton').addEventListener('click', () => {
   );
 });
 
+// ===============================
+// LOGOUT
+// ===============================
 
-
-// Logout
 $('logoutButton').addEventListener('click', async () => {
   if (!db) return showNotice('Database connection unavailable.');
 
@@ -213,42 +250,213 @@ $('logoutButton').addEventListener('click', async () => {
     return;
   }
 
+  talkspaceCurrentUser = null;
+  talkspaceActiveRecipient = null;
+
+  if (talkspaceChannel) {
+    await db.removeChannel(talkspaceChannel);
+    talkspaceChannel = null;
+  }
+
   appView.classList.add('hidden');
   authView.classList.remove('hidden');
+
   showNotice('You have logged out.');
 });
 
-// Search conversations
+// ===============================
+// CHAT SEARCH
+// ===============================
+
 $('chatSearch').addEventListener('input', e => {
+  const search = e.target.value.toLowerCase();
+
   document.querySelectorAll('.chat-item').forEach(item => {
     item.classList.toggle(
       'hidden',
-      !item.textContent.toLowerCase().includes(
-        e.target.value.toLowerCase()
-      )
+      !item.textContent.toLowerCase().includes(search)
     );
   });
 });
 
-// Conversation selection
-document.querySelectorAll('.chat-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.chat-item').forEach(chat => {
-      chat.classList.toggle('selected', chat === item);
-    });
-
-    $('activeTitle').textContent = item.dataset.chat;
-    $('activeAvatar').textContent =
-      item.dataset.chat[0].toUpperCase();
-    $('activeSubtitle').textContent = 'Demo conversation';
-  });
-});
-
+// ===============================
+// REAL TALKSPACE MESSAGING
+// ===============================
 
 let talkspaceCurrentUser = null;
 let talkspaceActiveRecipient = null;
+let talkspaceChannel = null;
+
 const talkspaceDisplayedMessages = new Set();
+
+async function initializeTalkSpaceMessaging(user = null) {
+  if (!db) return;
+
+  if (!user) {
+    const { data, error } = await db.auth.getUser();
+
+    if (error || !data.user) {
+      console.error('Could not identify logged-in user:', error);
+      return;
+    }
+
+    user = data.user;
+  }
+
+  // Avoid creating duplicate subscriptions.
+  if (
+    talkspaceCurrentUser?.id === user.id &&
+    talkspaceChannel
+  ) {
+    return;
+  }
+
+  if (talkspaceChannel) {
+    await db.removeChannel(talkspaceChannel);
+    talkspaceChannel = null;
+  }
+
+  talkspaceCurrentUser = user;
+
+  await loadTalkSpaceFriends();
+
+  talkspaceChannel = db
+    .channel('talkspace-live-messages-' + user.id)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `recipient_id=eq.${user.id}`
+      },
+      payload => {
+        if (
+          payload.new.sender_id === talkspaceActiveRecipient
+        ) {
+          displayTalkSpaceMessage(payload.new);
+        }
+
+        refreshFriendPreview(payload.new.sender_id);
+      }
+    )
+    .subscribe();
+}
+
+function displayTalkSpaceMessage(message) {
+  if (talkspaceDisplayedMessages.has(message.id)) return;
+
+  talkspaceDisplayedMessages.add(message.id);
+
+  const row = document.createElement('div');
+
+  row.className =
+    message.sender_id === talkspaceCurrentUser.id
+      ? 'message sent'
+      : 'message received';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const p = document.createElement('p');
+  p.textContent = message.content;
+
+  bubble.appendChild(p);
+  row.appendChild(bubble);
+
+  $('messages').appendChild(row);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+// Open a real conversation.
+window.openTalkSpaceConversation = async function(userId, username) {
+  if (!talkspaceCurrentUser) {
+    showNotice('Please log in first.');
+    return;
+  }
+
+  showNormalChat();
+
+  $('welcomeScreen').classList.add('hidden');
+  $('normalConversationContent').classList.remove('hidden');
+
+  talkspaceActiveRecipient = userId;
+  talkspaceDisplayedMessages.clear();
+
+  $('messages').innerHTML = '';
+
+  $('activeTitle').textContent = username;
+  $('activeAvatar').textContent =
+    username.charAt(0).toUpperCase();
+
+  $('activeSubtitle').textContent = 'TalkSpace conversation';
+
+  const { data, error } = await db
+    .from('messages')
+    .select('*')
+    .or(
+      `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
+    )
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    showNotice('Could not load messages: ' + error.message);
+    return;
+  }
+
+  data.forEach(displayTalkSpaceMessage);
+};
+
+// Send a real message.
+$('messageForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const input = $('messageInput');
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  if (!talkspaceCurrentUser || !talkspaceActiveRecipient) {
+    showNotice('Add a friend first, then open their conversation.');
+    return;
+  }
+
+  input.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from('messages')
+      .insert({
+        sender_id: talkspaceCurrentUser.id,
+        recipient_id: talkspaceActiveRecipient,
+        content
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    displayTalkSpaceMessage(data);
+
+    input.value = '';
+
+  } catch (error) {
+    showNotice('Message failed: ' + error.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+});
+
+// ===============================
+// FRIEND SYSTEM
+// ===============================
+
+window.talkspaceRecipientId = null;
+
 async function loadTalkSpaceFriends() {
+  if (!talkspaceCurrentUser) return;
+
   const { data, error } = await db
     .from('friendships')
     .select('*')
@@ -278,136 +486,46 @@ async function loadTalkSpaceFriends() {
     }
   }
 }
-async function initializeTalkSpaceMessaging() {
-  const { data, error } = await db.auth.getUser();
 
-  if (error || !data.user) {
-    console.error('Could not identify logged-in user:', error);
-    return;
-  }
+async function refreshFriendPreview(userId) {
+  const item = document.querySelector(
+    `.chat-item[data-user-id="${userId}"]`
+  );
 
-  talkspaceCurrentUser = data.user;
-await loadTalkSpaceFriends();
-  db.channel('talkspace-live-messages')
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'messages',
-        filter: `recipient_id=eq.${talkspaceCurrentUser.id}`
-      },
-      payload => {
-        if (payload.new.sender_id === talkspaceActiveRecipient) {
-          displayTalkSpaceMessage(payload.new);
-        }
-      }
-    )
-    .subscribe();
-}
+  if (!item) return;
 
-function displayTalkSpaceMessage(message) {
-  if (talkspaceDisplayedMessages.has(message.id)) return;
+  const preview = item.querySelector('small');
+  if (!preview) return;
 
-  talkspaceDisplayedMessages.add(message.id);
-
-  const row = document.createElement('div');
-  row.className = message.sender_id === talkspaceCurrentUser.id
-    ? 'message sent'
-    : 'message received';
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-
-  const p = document.createElement('p');
-  p.textContent = message.content;
-
-  bubble.appendChild(p);
-  row.appendChild(bubble);
-
-  $('messages').appendChild(row);
-  $('messages').scrollTop = $('messages').scrollHeight;
-}
-
-window.openTalkSpaceConversation = async function(userId, username) {
-   showNormalChat();
-  $('welcomeScreen').classList.add('hidden');
-  $('normalConversationContent').classList.remove('hidden');
-  talkspaceActiveRecipient = userId;
-  talkspaceDisplayedMessages.clear();
-
-  $('messages').innerHTML = '';
-  $('activeTitle').textContent = username;
-  $('activeAvatar').textContent = username.charAt(0).toUpperCase();
-  $('activeSubtitle').textContent = 'TalkSpace conversation';
-
-  const { data, error } = await db
+  const { data } = await db
     .from('messages')
-    .select('*')
+    .select('content')
     .or(
       `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
     )
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false })
+    .limit(1);
 
-  if (error) {
-    showNotice('Could not load messages: ' + error.message);
-    return;
+  if (data && data.length > 0) {
+    const content = data[0].content;
+
+    preview.textContent =
+      content.length > 28
+        ? content.slice(0, 28) + '...'
+        : content;
   }
+}
 
-  data.forEach(displayTalkSpaceMessage);
-};
-
-$('messageForm').addEventListener('submit', async event => {
-  event.preventDefault();
-
-  const input = $('messageInput');
-  const content = input.value.trim();
-
-  if (!content) return;
-
-  if (!talkspaceCurrentUser || !talkspaceActiveRecipient) {
-    showNotice('Add a friend first, then open their conversation.');
-    return;
-  }
-
-  input.disabled = true;
-
-  const { data, error } = await db
-    .from('messages')
-    .insert({
-      sender_id: talkspaceCurrentUser.id,
-      recipient_id: talkspaceActiveRecipient,
-      content
-    })
-    .select()
-    .single();
-
-  input.disabled = false;
-
-  if (error) {
-    showNotice('Message failed: ' + error.message);
-    return;
-  }
-
-  displayTalkSpaceMessage(data);
-  input.value = '';
-  input.focus();
-});
-
-initializeTalkSpaceMessaging();
-
-
-// FRIEND SYSTEM
-
-window.talkspaceRecipientId = null;
-
-// Add friend to sidebar
+// Add friend to sidebar.
 async function addFriendToSidebar(userId, username) {
   const chatList = document.querySelector('.chat-list');
 
-  if (chatList.querySelector(`[data-user-id="${userId}"]`)) return;
+  if (chatList.querySelector(`[data-user-id="${userId}"]`)) {
+    return;
+  }
 
   const item = document.createElement('button');
+
   item.className = 'chat-item';
   item.dataset.userId = userId;
 
@@ -425,49 +543,30 @@ async function addFriendToSidebar(userId, username) {
 
   details.appendChild(name);
   details.appendChild(preview);
+
   item.appendChild(avatar);
   item.appendChild(details);
 
   item.addEventListener('click', () => {
     document.querySelectorAll('.chat-item').forEach(chat => {
-      chat.classList.remove('active');
+      chat.classList.remove('active', 'selected');
     });
 
     item.classList.add('active');
-    showNormalChat();
+
     window.openTalkSpaceConversation(userId, username);
   });
 
   chatList.appendChild(item);
 
-  const { data, error } = await db
-    .from('messages')
-    .select('content, created_at')
-    .or(
-      `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
-    )
-    .order('created_at', { ascending: false })
-    .limit(1);
+  await refreshFriendPreview(userId);
 
-  if (error) {
-    console.error('Could not load chat preview:', error);
-    preview.textContent = 'Start a conversation';
-    return;
-  }
-
-  if (data && data.length > 0) {
-    const latest = data[0];
-
-    preview.textContent =
-      latest.content.length > 28
-        ? latest.content.slice(0, 28) + '...'
-        : latest.content;
-  } else {
+  if (preview.textContent === 'Loading messages...') {
     preview.textContent = 'Start a conversation';
   }
 }
 
-// Open Add Friend dialog
+// Open Add Friend dialog.
 $('addFriendButton').addEventListener('click', () => {
   showDialog(
     'Add a friend',
@@ -476,14 +575,19 @@ $('addFriendButton').addEventListener('click', () => {
   );
 });
 
-// Find and save friend
-$('dialogAction').addEventListener('click', async (event) => {
+// Find and save friend.
+$('dialogAction').addEventListener('click', async event => {
   event.preventDefault();
 
   const friendCode = $('dialogInput').value.trim();
 
   if (!friendCode) {
     showNotice('Enter a friend code first.');
+    return;
+  }
+
+  if (!talkspaceCurrentUser) {
+    showNotice('Please log in first.');
     return;
   }
 
@@ -531,7 +635,7 @@ $('dialogAction').addEventListener('click', async (event) => {
 
   window.talkspaceRecipientId = friend.user_id;
 
-  addFriendToSidebar(friend.user_id, friend.username);
+  await addFriendToSidebar(friend.user_id, friend.username);
 
   window.openTalkSpaceConversation(
     friend.user_id,
@@ -543,6 +647,7 @@ $('dialogAction').addEventListener('click', async (event) => {
 
   showNotice('Friend added: ' + friend.username + '!');
 });
+
 // ===============================
 // TALKAI CONNECTION
 // ===============================
@@ -555,12 +660,16 @@ const talkAIForm = $('talkAIForm');
 const talkAIInput = $('talkAIInput');
 
 let talkAIMode = 'smart';
+
+// Stores successful messages in the current TalkAI conversation.
 let talkAIHistory = [];
 
 function showTalkAI() {
   document.querySelectorAll('.chat-area').forEach(area => {
     area.classList.toggle('hidden', area !== talkAIView);
   });
+
+  talkAIInput.focus();
 }
 
 function showNormalChat() {
@@ -570,11 +679,14 @@ function showNormalChat() {
     '.chat-area:not(#talkAIView)'
   );
 
-  if (normalChat) normalChat.classList.remove('hidden');
+  if (normalChat) {
+    normalChat.classList.remove('hidden');
+  }
 }
 
 function addTalkAIMessage(content, type = 'received') {
   const row = document.createElement('div');
+
   row.className = `message ${type}`;
 
   const bubble = document.createElement('div');
@@ -585,22 +697,17 @@ function addTalkAIMessage(content, type = 'received') {
 
   bubble.appendChild(p);
   row.appendChild(bubble);
-  talkAIMessages.appendChild(row);
 
+  talkAIMessages.appendChild(row);
   talkAIMessages.scrollTop = talkAIMessages.scrollHeight;
 
   return row;
 }
 
-// Open TalkAI
+// Open TalkAI.
 talkAIButton.addEventListener('click', showTalkAI);
 
-// Return to normal chats
-document.querySelectorAll('.chat-item').forEach(item => {
-  item.addEventListener('click', showNormalChat);
-});
-
-// Select AI mode
+// Select AI mode.
 talkAIView.querySelectorAll('[data-mode]').forEach(button => {
   button.addEventListener('click', () => {
     talkAIMode = button.dataset.mode;
@@ -611,16 +718,20 @@ talkAIView.querySelectorAll('[data-mode]').forEach(button => {
   });
 });
 
-// Start a new chat
+// Start a completely new TalkAI conversation.
 talkAINewChat.addEventListener('click', () => {
+  talkAIHistory = [];
+
   talkAIMessages.innerHTML = '';
 
   addTalkAIMessage(
     'Hey! I am TalkAI. What would you like to talk about?'
   );
+
+  talkAIInput.focus();
 });
 
-// Send message to TalkAI
+// Send message to TalkAI.
 talkAIForm.addEventListener('submit', async event => {
   event.preventDefault();
 
@@ -633,15 +744,6 @@ talkAIForm.addEventListener('submit', async event => {
     return;
   }
 
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    addTalkAIMessage('Please log in to use TalkAI.');
-    return;
-  }
-
-  addTalkAIMessage(message, 'sent');
-  talkAIInput.value = '';
   talkAIInput.disabled = true;
 
   const sendButton = talkAIForm.querySelector(
@@ -650,25 +752,57 @@ talkAIForm.addEventListener('submit', async event => {
 
   if (sendButton) sendButton.disabled = true;
 
+  addTalkAIMessage(message, 'sent');
+
+  talkAIInput.value = '';
+
   const loadingMessage = addTalkAIMessage(
     'TalkAI is thinking...'
   );
 
   try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error('Please log in to use TalkAI.');
+    }
+
+    // Send the previous conversation to the Edge Function.
     const { data, error } = await db.functions.invoke('talkai', {
       body: {
         message,
-        mode: talkAIMode
+        mode: talkAIMode,
+        history: talkAIHistory.slice(-20)
       }
     });
 
     if (error) throw error;
 
+    if (!data || !data.reply) {
+      throw new Error(
+        data?.error || 'TalkAI returned an empty response.'
+      );
+    }
+
     loadingMessage.remove();
 
-    if (!data || !data.reply) {
-      throw new Error('TalkAI returned an empty response.');
-    }
+    // Save both messages only after a successful response.
+    talkAIHistory.push(
+      {
+        role: 'user',
+        content: message
+      },
+      {
+        role: 'assistant',
+        content: data.reply
+      }
+    );
+
+    // Keep the conversation history within a sensible limit.
+    talkAIHistory = talkAIHistory.slice(-20);
 
     addTalkAIMessage(data.reply);
 
@@ -678,6 +812,7 @@ talkAIForm.addEventListener('submit', async event => {
     console.error('TalkAI error:', error);
 
     addTalkAIMessage(
+      error.message ||
       'Sorry! TalkAI could not respond. Please try again.'
     );
   } finally {
