@@ -1110,3 +1110,245 @@ button:disabled {
     background: #130b1b;
   }
 }
+
+
+/* =========================================================
+   TALKSPACE — BLACK + ELECTRIC PURPLE FINAL FIX
+   Center welcome actions; remove the pink/red palette.
+   ========================================================= */
+:root {
+  --bg: #050507;
+  --sidebar: #09090d;
+  --panel: #101016;
+  --panel-light: #17151f;
+  --line: #292238;
+  --text: #f7f4ff;
+  --muted: #a7a0b5;
+  --purple: #a855ff;
+  --purple-dark: #6425c7;
+  --blue: #a855ff;
+  --green: #35df91;
+  --electric-red: #a855ff;
+  --deep-red: #32105f;
+  --electric-purple: #a855ff;
+  --electric-purple-bright: #c084ff;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 52% 48%, #35106424, transparent 43%),
+    #050507;
+}
+
+.auth-shell {
+  background:
+    radial-gradient(ellipse at 75% 12%, #7c2cff22, transparent 35%),
+    radial-gradient(ellipse at 15% 85%, #4c1d9522, transparent 38%),
+    #050507;
+}
+
+.auth-card {
+  background: linear-gradient(155deg, #111019, #08080c 75%);
+  border-color: #382456;
+  box-shadow: 0 28px 90px #000c, 0 0 45px #8b3dff12;
+}
+
+.brand-mark, .mini-mark, .avatar, .chat-avatar {
+  background: linear-gradient(145deg, #6d28d9, #32105f 70%, #170b2d);
+  border: 1px solid #a855ff;
+  box-shadow: 0 0 16px #8b3dff55, 0 0 32px #6d28d933;
+}
+
+.brand span, .side-brand span {
+  color: #b56bff;
+}
+
+.tabs { background: #08080d; border-color: #302044; }
+.tab.active {
+  background: linear-gradient(120deg, #30164f, #1a1230);
+  box-shadow: inset 0 0 0 1px #8b3dff;
+}
+
+.auth-form input, .search, .composer input, .dialog-card input, #chatSearch {
+  background: #09090e;
+  border-color: #302342;
+}
+.auth-form input:focus, .search:focus, .composer input:focus,
+.dialog-card input:focus, #chatSearch:focus {
+  border-color: #a855ff;
+  box-shadow: 0 0 0 3px #a855ff20, 0 0 18px #a855ff18;
+}
+
+.primary, .send {
+  background: linear-gradient(115deg, #6425c7, #9b42f5 58%, #6d28d9);
+  border: 1px solid #bd82ff;
+  box-shadow: 0 5px 20px #8b3dff35;
+}
+.primary:hover, .send:hover { box-shadow: 0 7px 26px #a855ff66; }
+
+.google, .outline {
+  background: #15101e;
+  border-color: #493064;
+}
+.google:hover, .outline:hover { background: #211432; border-color: #a855ff; }
+
+.notice { background: #15101e; border-color: #493064; }
+
+.app-shell { background: #050507; }
+.sidebar {
+  background: linear-gradient(180deg, #0b0a10, #07070a);
+  border-right-color: #292238;
+}
+.profile {
+  background: linear-gradient(135deg, #15101e, #0e0c14);
+  border-color: #39264f;
+  box-shadow: 0 8px 25px #0008;
+}
+.icon-button:hover { background: #28163d; color: #d2a8ff; }
+
+#addFriendButton, #newGroupButton {
+  background: #15101e;
+  border-color: #493064;
+}
+#addFriendButton:hover, #newGroupButton:hover {
+  background: #241536;
+  border-color: #a855ff;
+  box-shadow: 0 0 16px #a855ff25;
+}
+#talkAIButton {
+  background: linear-gradient(115deg, #54209e, #8b35df);
+  border-color: #b56bff;
+  box-shadow: 0 4px 18px #8b3dff44;
+}
+#talkAIButton:hover { box-shadow: 0 6px 25px #a855ff77; }
+
+.chat-item:hover, .chat-item.selected, .chat-item.active {
+  background: linear-gradient(100deg, #241536, #15101e);
+  border-color: #59377b;
+}
+
+.chat-area, .conversation {
+  background:
+    radial-gradient(ellipse at 50% 45%, #4c1d9520, transparent 48%),
+    #050507;
+}
+.chat-header, .conversation-head {
+  background: #0c0b11ee;
+  border-bottom-color: #292238;
+  backdrop-filter: blur(14px);
+}
+
+/* The welcome content was missing its layout rules, causing it
+   to collapse into the top-left corner. Keep the three actions centered. */
+#normalChatView { min-height: 0; }
+#welcomeScreen {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 36px 24px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 48%, #4c1d9528, transparent 46%),
+    transparent;
+}
+.welcome-logo {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto;
+  border-radius: 30px;
+  background: linear-gradient(145deg, #25123d, #100b1a 72%);
+  border: 1px solid #a855ff;
+  box-shadow: 0 0 24px #a855ff55, 0 0 65px #6d28d933,
+              inset 0 0 25px #a855ff18;
+}
+.welcome-mark {
+  color: #fff;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -5px;
+  text-shadow: 0 0 12px #c084ff, 0 0 30px #a855ff, 0 0 48px #7c3aed;
+}
+.welcome-copy h1 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: clamp(25px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+.welcome-copy p {
+  margin: 0;
+  color: #a7a0b5;
+  font-size: 14px;
+}
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 4px;
+}
+.welcome-action {
+  min-height: 48px;
+  padding: 0 21px;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #35145b, #6425c7) !important;
+  color: #fff !important;
+  border: 1px solid #a855ff !important;
+  box-shadow: 0 6px 22px #8b3dff35;
+  font-weight: 700;
+}
+.welcome-action:hover {
+  background: linear-gradient(115deg, #54209e, #933ff0) !important;
+  border-color: #d2a8ff !important;
+  box-shadow: 0 8px 30px #a855ff66;
+  transform: translateY(-2px);
+}
+
+.bubble { background: #171020; border-color: #39264f; }
+.message.sent .bubble {
+  background: linear-gradient(135deg, #2b1744, #1c1230);
+  border-color: #7545a8;
+}
+.message.sent .bubble p { color: #eee2ff; }
+.message-status.pending, .message-status.failed, .message-status.unsent {
+  color: #75baff;
+}
+.composer {
+  background: #0e0c14;
+  border-color: #342347;
+  box-shadow: 0 8px 30px #0008;
+}
+.composer input { background: #09090e; border-color: #302342; }
+.talkai-modes { background: #0c0b11; border-bottom-color: #292238; }
+.talkai-mode { background: #171020; border-color: #39264f; }
+.talkai-mode:hover, .talkai-mode.active {
+  background: linear-gradient(110deg, #35145b, #24143a);
+  border-color: #a855ff;
+  box-shadow: 0 0 14px #a855ff25;
+}
+dialog {
+  background: #111019;
+  border-color: #8b3dff;
+  box-shadow: 0 24px 90px #000c, 0 0 35px #8b3dff22;
+}
+dialog::backdrop { background: #030207cc; backdrop-filter: blur(7px); }
+.dialog-card input { background: #09090e; }
+::-webkit-scrollbar-thumb { background: #553477; }
+* { scrollbar-color: #553477 #0c0b11; }
+
+@media (max-width: 700px) {
+  #welcomeScreen { padding: 24px 14px; gap: 18px; }
+  .welcome-logo { width: 82px; height: 82px; border-radius: 24px; }
+  .welcome-mark { font-size: 52px; }
+  .welcome-actions { gap: 9px; }
+  .welcome-action { padding: 0 13px; font-size: 13px; }
+}
