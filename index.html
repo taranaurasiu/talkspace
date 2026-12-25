@@ -4,128 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#170B22">
   <title>TalkSpace — Your people. Your space.</title>
+  <meta name="description" content="TalkSpace — Your people. Your space.">
   <link rel="stylesheet" href="styles.css">
 
-  <style>
-    /* TALKSPACE LOGOS */
-    .side-brand .mini-mark {
-      width: 42px;
-      height: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #17112e, #25204a);
-      border: 1px solid #8265ff;
-      box-shadow: 0 0 15px #713cff, 0 0 28px #276bff55;
-      color: white;
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: -2px;
-    }
-
-    .welcome-logo {
-      width: 112px;
-      height: 112px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 32px;
-      background: linear-gradient(145deg, #17112e, #090d20);
-      border: 2px solid #8265ff;
-      box-shadow:
-        0 0 18px #713cff,
-        0 0 45px #713cff88,
-        0 0 70px #269dff55,
-        inset 0 0 22px #713cff44;
-    }
-
-    .welcome-mark {
-      font-size: 43px;
-      font-weight: 950;
-      letter-spacing: -7px;
-      padding-right: 7px;
-      color: white;
-      text-shadow:
-        0 0 12px #a78bfa,
-        0 0 25px #713cff,
-        0 0 35px #269dff;
-    }
-
-    /* WELCOME SCREEN */
-    #welcomeScreen {
-      flex: 1;
-      width: 100%;
-      min-height: 0;
-      background: #000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 34px;
-      padding: 24px;
-      box-sizing: border-box;
-    }
-
-    #welcomeScreen.hidden {
-      display: none !important;
-    }
-
-    .welcome-actions {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-
-    .welcome-action {
-      background: #fff !important;
-      color: #080808 !important;
-      border: none !important;
-      border-radius: 14px !important;
-      padding: 17px 27px !important;
-      min-width: 155px;
-      font-size: 15px !important;
-      font-weight: 750 !important;
-      cursor: pointer;
-      transition: transform .2s, background .2s;
-    }
-
-    .welcome-action:hover {
-      background: #e8e8e8 !important;
-      transform: translateY(-3px);
-    }
-
-    #normalConversationContent {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    #normalConversationContent.hidden {
-      display: none !important;
-    }
-
-    #normalChatView {
-      background: #000 !important;
-    }
-
-    @media (max-width: 650px) {
-      .welcome-actions {
-        flex-direction: column;
-        width: 100%;
-      }
-
-      .welcome-action {
-        width: 100%;
-        max-width: 260px;
-      }
-    }
-  </style>
 </head>
 
 <body>
@@ -133,7 +16,7 @@
   <!-- LOGIN AND SIGNUP -->
   <main id="authView" class="auth-shell">
     <section class="auth-card">
-      <div class="brand-mark">✦</div>
+      <div class="brand-mark">T</div>
       <div class="brand">Talk<span>Space</span></div>
       <p class="tagline">Your people. Your space.</p>
 
@@ -231,7 +114,7 @@
       <div id="welcomeScreen">
 
         <div class="welcome-logo">
-          <span class="welcome-mark">TS</span>
+          <span class="welcome-mark">T</span>
         </div>
 
         <div class="welcome-actions">

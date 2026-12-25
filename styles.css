@@ -802,3 +802,311 @@ dialog::backdrop {
   font-weight: 900;
   box-shadow: 0 0 14px #8b00ff66, 0 0 25px #245bff33;
 }
+
+
+/* =========================================================
+   TALKSPACE — DEEP PURPLE / DARK ELECTRIC RED REDESIGN
+   Existing selectors and layouts are preserved for app.js.
+   ========================================================= */
+
+:root {
+  color-scheme: dark;
+  --bg: #100817;
+  --sidebar: #170d20;
+  --panel: #21112b;
+  --panel-light: #2b1738;
+  --line: #45233f;
+  --text: #fbf7ff;
+  --muted: #b8a6bf;
+  --purple: #a45cff;
+  --purple-dark: #642b91;
+  --blue: #ff4566;
+  --green: #45e6a0;
+  --electric-red: #ff3158;
+  --deep-red: #74172f;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 78% 0%, #5c174a35, transparent 36%),
+    radial-gradient(ellipse at 12% 92%, #51206b30, transparent 38%),
+    var(--bg);
+}
+
+.auth-shell {
+  background:
+    radial-gradient(ellipse at 78% 12%, #b51d4b22, transparent 34%),
+    radial-gradient(ellipse at 15% 88%, #7429a633, transparent 38%),
+    var(--bg);
+}
+
+.auth-card {
+  background: linear-gradient(155deg, #21122c, #160d20 70%);
+  border-color: #5a2b50;
+  box-shadow: 0 28px 90px #050208bb, 0 0 45px #a51e4a12;
+}
+
+.brand-mark,
+.mini-mark {
+  background: linear-gradient(145deg, #a52b61, #61218b 58%, #32134d);
+  border: 1px solid #e34a78;
+  box-shadow: 0 0 16px #ff315833, 0 0 30px #8e36c344;
+  font-weight: 900;
+  font-size: 25px;
+}
+
+.brand span,
+.side-brand span {
+  color: #ff5273;
+}
+
+.tabs {
+  background: #120a19;
+  border: 1px solid #39203d;
+}
+
+.tab.active {
+  background: linear-gradient(120deg, #54204c, #321b48);
+  box-shadow: inset 0 0 0 1px #a33d67;
+}
+
+.auth-form input,
+.search,
+.composer input,
+.dialog-card input,
+#chatSearch {
+  background: #120b19;
+  border-color: #482641;
+}
+
+.auth-form input:focus,
+.search:focus,
+.composer input:focus,
+.dialog-card input:focus,
+#chatSearch:focus {
+  border-color: var(--electric-red);
+  box-shadow: 0 0 0 3px #ff31581c, 0 0 18px #ff315814;
+}
+
+.primary,
+.send {
+  background: linear-gradient(115deg, #7c214f, #c32950 58%, #81264f);
+  border: 1px solid #ed5477;
+  box-shadow: 0 5px 20px #b51f4a2c;
+}
+
+.primary:hover,
+.send:hover {
+  box-shadow: 0 7px 24px #ff315844;
+}
+
+.google,
+.outline {
+  background: #26142f;
+  border-color: #55304f;
+}
+
+.google:hover,
+.outline:hover {
+  background: #351a38;
+  border-color: #a34269;
+}
+
+.notice {
+  background: #24132c;
+  border-color: #59304f;
+}
+
+.app-shell {
+  background: var(--bg);
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #1b0e25, #140b1c);
+  border-right-color: #45233f;
+}
+
+.side-brand {
+  letter-spacing: -0.5px;
+}
+
+.profile {
+  background: linear-gradient(135deg, #2a1634, #211127);
+  border-color: #57304e;
+  box-shadow: 0 8px 25px #07030b55;
+}
+
+.avatar,
+.chat-avatar {
+  background: linear-gradient(145deg, #a72b62, #552078);
+  border-color: #c34b79;
+  box-shadow: 0 0 15px #c52d5b22;
+}
+
+.icon-button:hover {
+  background: #3a1c39;
+  color: #ff7890;
+}
+
+#addFriendButton,
+#newGroupButton {
+  background: #29152f;
+  border-color: #63304f;
+}
+
+#addFriendButton:hover,
+#newGroupButton:hover {
+  background: #3a1b3b;
+  border-color: var(--electric-red);
+  box-shadow: 0 0 16px #ff31581c;
+}
+
+#talkAIButton {
+  background: linear-gradient(115deg, #64258a, #a52356);
+  border-color: #d14a78;
+  box-shadow: 0 4px 18px #a5235633;
+}
+
+#talkAIButton:hover {
+  box-shadow: 0 6px 23px #ff315844;
+}
+
+.chat-item:hover,
+.chat-item.selected,
+.chat-item.active {
+  background: linear-gradient(100deg, #351b3d, #26152f);
+  border-color: #69344f;
+}
+
+.chat-area,
+.conversation {
+  background:
+    radial-gradient(ellipse at 80% 0%, #8c1c4b16, transparent 38%),
+    #130b1b;
+}
+
+.chat-header,
+.conversation-head {
+  background: #1b1024eF;
+  border-bottom-color: #48243f;
+  backdrop-filter: blur(14px);
+}
+
+.welcome-logo,
+.welcome-icon {
+  background: linear-gradient(145deg, #70224f, #35144f 65%, #1b102b);
+  border: 1px solid #e04b79;
+  box-shadow: 0 0 22px #ff315833, 0 0 48px #8c36b855,
+              inset 0 0 24px #ff31581c;
+}
+
+.welcome-mark {
+  color: #fff;
+  text-shadow: 0 0 12px #ff6a91, 0 0 28px #ff3158, 0 0 40px #9d4bff;
+  letter-spacing: -5px;
+}
+
+#welcomeScreen {
+  background:
+    radial-gradient(ellipse at 50% 45%, #64204a35, transparent 42%),
+    transparent;
+}
+
+.welcome-action {
+  background: linear-gradient(115deg, #7b2454, #b52c50) !important;
+  color: #fff !important;
+  border: 1px solid #e35a7c !important;
+  box-shadow: 0 7px 24px #9d21452b;
+}
+
+.welcome-action:hover {
+  background: linear-gradient(115deg, #913064, #d33259) !important;
+  box-shadow: 0 8px 28px #ff31583b;
+}
+
+.bubble {
+  background: #281633;
+  border-color: #4c2b4d;
+}
+
+.message.sent .bubble {
+  background: linear-gradient(135deg, #51203e, #3b1b3b);
+  border-color: #9e3b60;
+}
+
+.message.sent .bubble p {
+  color: #ffe5ed;
+}
+
+.message-status.pending,
+.message-status.failed,
+.message-status.unsent {
+  color: #ff7890;
+}
+
+.composer {
+  background: #1b1025;
+  border-color: #4b2947;
+  box-shadow: 0 8px 30px #05020855;
+}
+
+.composer input {
+  background: #120b19;
+  border-color: #43233f;
+}
+
+.talkai-modes {
+  background: #1b1024;
+  border-bottom-color: #48243f;
+}
+
+.talkai-mode {
+  background: #291632;
+  border-color: #51304e;
+}
+
+.talkai-mode:hover,
+.talkai-mode.active {
+  background: linear-gradient(110deg, #59234f, #3b1b4e);
+  border-color: #d04b79;
+  box-shadow: 0 0 14px #ff31581a;
+}
+
+dialog {
+  background: #21122b;
+  border-color: #8a3c62;
+  box-shadow: 0 24px 90px #000c, 0 0 35px #a3224b22;
+}
+
+dialog::backdrop {
+  background: #08030cbb;
+  backdrop-filter: blur(7px);
+}
+
+.dialog-card input {
+  background: #120b19;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #71334f;
+}
+
+* {
+  scrollbar-color: #71334f #1b1024;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    background: #180d21;
+  }
+  .chat-area,
+  .conversation {
+    background: #130b1b;
+  }
+}

@@ -19,7 +19,7 @@ function showApp(user) {
   appView.classList.remove('hidden');
 
   $('profileName').textContent =
-    user.user_metadata?.username || user.email || 'Your profile';
+    user.user_metadata?.username || 'Your profile';
 
   initializeTalkSpaceMessaging(user);
 }
