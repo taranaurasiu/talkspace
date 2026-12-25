@@ -823,3 +823,669 @@ talkAIForm.addEventListener('submit', async event => {
     talkAIInput.focus();
   }
 });
+
+// ==========================================
+// TALKSPACE GROUPS — COMPLETE ADD-ON
+// Paste at the VERY BOTTOM of app.js
+// ==========================================
+
+let talkspaceActiveGroupId = null;
+let talkspaceGroupChannel = null;
+const groupMessageIds = new Set();
+
+// Group styling
+const groupCSS = document.createElement('style');
+groupCSS.textContent = `
+.group-popup {
+  width: min(92%, 440px);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.group-options {
+  max-height: 270px;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+.group-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #39264f;
+  border-radius: 10px;
+  background: #15101e;
+  color: white;
+}
+.group-options input {
+  width: 18px;
+  height: 18px;
+  accent-color: #a855ff;
+}
+.group-settings {
+  padding: 14px 20px;
+  background: #0e0c14;
+  border-bottom: 1px solid #39264f;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.group-settings h3 {
+  margin: 5px 0 10px;
+  font-size: 14px;
+  color: white;
+}
+.group-settings button {
+  padding: 9px 13px;
+  margin: 4px;
+  color: white;
+  background: #211432;
+  border: 1px solid #8b3dff;
+  border-radius: 9px;
+}
+.group-settings button:hover {
+  background: #492477;
+}
+.group-settings .delete-group {
+  color: #ff7890;
+  border-color: #ff4566;
+}
+.group-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.group-member {
+  padding: 6px 10px;
+  color: #e5d4ff;
+  background: #211432;
+  border: 1px solid #493064;
+  border-radius: 20px;
+  font-size: 12px;
+}
+`;
+document.head.appendChild(groupCSS);
+
+
+// Remove the old placeholder button action.
+const oldGroupButton = $('newGroupButton');
+
+if (oldGroupButton) {
+  const newGroupButton = oldGroupButton.cloneNode(true);
+  oldGroupButton.replaceWith(newGroupButton);
+  newGroupButton.addEventListener('click', openCreateGroup);
+}
+
+
+// Popup helper
+function makeGroupPopup(title, description) {
+  document.getElementById('talkspaceGroupPopup')?.remove();
+
+  const popup = document.createElement('dialog');
+  popup.id = 'talkspaceGroupPopup';
+  popup.className = 'group-popup';
+
+  const form = document.createElement('form');
+  form.className = 'dialog-card';
+  form.method = 'dialog';
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'dialog-close';
+  close.textContent = '×';
+  close.onclick = () => {
+    popup.close();
+    popup.remove();
+  };
+
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+
+  const descriptionText = document.createElement('p');
+  descriptionText.textContent = description;
+
+  const content = document.createElement('div');
+  content.id = 'groupPopupContent';
+
+  form.append(close, heading, descriptionText, content);
+  popup.appendChild(form);
+  document.body.appendChild(popup);
+  popup.showModal();
+
+  return { popup, content };
+}
+
+
+// Get friends from the sidebar
+function getTalkSpaceGroupFriends() {
+  return [...document.querySelectorAll('.chat-item[data-user-id]')]
+    .map(item => ({
+      id: item.dataset.userId,
+      name: item.querySelector('b')?.textContent || 'Friend'
+    }));
+}
+
+
+// Create a group
+async function openCreateGroup() {
+  if (!talkspaceCurrentUser) {
+    showNotice('Please log in first.');
+    return;
+  }
+
+  const { popup, content } = makeGroupPopup(
+    'Create a group',
+    'Choose friends to invite. You can also create a group alone.'
+  );
+
+  const nameInput = document.createElement('input');
+  nameInput.placeholder = 'Enter group name';
+  nameInput.maxLength = 60;
+  nameInput.required = true;
+
+  const friendHeading = document.createElement('h3');
+  friendHeading.textContent = 'Select friends';
+
+  const options = document.createElement('div');
+  options.className = 'group-options';
+
+  getTalkSpaceGroupFriends().forEach(friend => {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const name = document.createElement('span');
+
+    checkbox.type = 'checkbox';
+    checkbox.value = friend.id;
+    name.textContent = friend.name;
+
+    label.append(checkbox, name);
+    options.appendChild(label);
+  });
+
+  if (!options.children.length) {
+    options.textContent = 'No friends yet. You can create a group alone.';
+  }
+
+  const createButton = document.createElement('button');
+  createButton.type = 'button';
+  createButton.className = 'primary';
+  createButton.textContent = 'Create Group';
+
+  content.append(nameInput, friendHeading, options, createButton);
+
+  createButton.onclick = async () => {
+    const name = nameInput.value.trim();
+
+    if (!name) {
+      showNotice('Enter a group name first.');
+      return;
+    }
+
+    const selectedIds = [
+      ...options.querySelectorAll('input:checked')
+    ].map(input => input.value);
+
+    createButton.disabled = true;
+    createButton.textContent = 'Creating...';
+
+    try {
+      const { data, error } = await db.rpc(
+        'create_talkspace_group',
+        {
+          p_name: name,
+          p_member_ids: selectedIds
+        }
+      );
+
+      if (error) throw error;
+
+      popup.close();
+      popup.remove();
+
+      await loadTalkSpaceGroups();
+      await openTalkSpaceGroup(data, name);
+
+      showNotice('Your group has been created!');
+
+    } catch (error) {
+      showNotice('Group error: ' + error.message);
+      createButton.disabled = false;
+      createButton.textContent = 'Create Group';
+    }
+  };
+}
+
+
+// Load groups
+async function loadTalkSpaceGroups() {
+  if (!talkspaceCurrentUser) return;
+
+  const { data, error } = await db
+    .from('groups')
+    .select('id,name')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Group loading error:', error);
+    return;
+  }
+
+  document.querySelectorAll('[data-group-id]').forEach(item => {
+    item.remove();
+  });
+
+  data.forEach(addTalkSpaceGroupToSidebar);
+}
+
+
+// Add group to sidebar
+function addTalkSpaceGroupToSidebar(group) {
+  const list = document.querySelector('.chat-list');
+  if (!list) return;
+
+  const item = document.createElement('button');
+  item.className = 'chat-item';
+  item.dataset.groupId = group.id;
+
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar';
+  avatar.textContent = 'G';
+
+  const details = document.createElement('span');
+  const name = document.createElement('b');
+  const preview = document.createElement('small');
+
+  name.textContent = group.name;
+  preview.textContent = 'Group conversation';
+
+  details.append(name, preview);
+  item.append(avatar, details);
+
+  item.onclick = () => {
+    document.querySelectorAll('.chat-item').forEach(chat => {
+      chat.classList.remove('active', 'selected');
+    });
+
+    item.classList.add('active');
+    openTalkSpaceGroup(group.id, group.name);
+  };
+
+  list.appendChild(item);
+}
+
+
+// Display a group message
+function displayTalkSpaceGroupMessage(message) {
+  if (groupMessageIds.has(message.id)) return;
+  groupMessageIds.add(message.id);
+
+  const row = document.createElement('div');
+
+  row.className =
+    message.sender_id === talkspaceCurrentUser.id
+      ? 'message sent'
+      : 'message received';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const text = document.createElement('p');
+  text.textContent = message.content;
+
+  bubble.appendChild(text);
+  row.appendChild(bubble);
+
+  $('messages').appendChild(row);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+
+// Open a group
+async function openTalkSpaceGroup(groupId, groupName) {
+  talkspaceActiveGroupId = groupId;
+  talkspaceActiveRecipient = null;
+
+  showNormalChat();
+
+  $('welcomeScreen').classList.add('hidden');
+  $('normalConversationContent').classList.remove('hidden');
+
+  $('activeTitle').textContent = groupName;
+  $('activeAvatar').textContent = 'G';
+  $('activeSubtitle').textContent = 'TalkSpace group';
+
+  $('messages').innerHTML = '';
+  groupMessageIds.clear();
+
+  document.getElementById('groupSettingsPanel')?.remove();
+
+  const header = document.querySelector(
+    '#normalConversationContent .chat-header'
+  );
+
+  const panel = document.createElement('section');
+  panel.id = 'groupSettingsPanel';
+  panel.className = 'group-settings';
+
+  panel.innerHTML = `
+    <h3 id="groupSettingsTitle"></h3>
+    <button id="groupRenameButton">✎ Edit name</button>
+    <button id="groupAddFriendsButton">＋ Add Friends</button>
+    <h3>Members</h3>
+    <div class="group-members" id="groupMemberList"></div>
+    <button class="delete-group" id="groupDeleteButton">
+      Delete Group
+    </button>
+  `;
+
+  header.after(panel);
+
+  $('groupSettingsTitle').textContent = groupName;
+
+  $('groupRenameButton').onclick =
+    () => renameTalkSpaceGroup(groupId);
+
+  $('groupAddFriendsButton').onclick =
+    () => addTalkSpaceGroupFriends(groupId);
+
+  $('groupDeleteButton').onclick =
+    () => deleteTalkSpaceGroup(groupId);
+
+  await loadTalkSpaceGroupMembers(groupId);
+
+  const { data, error } = await db
+    .from('group_messages')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    showNotice('Could not load messages: ' + error.message);
+    return;
+  }
+
+  data.forEach(displayTalkSpaceGroupMessage);
+}
+
+
+// Load group members
+async function loadTalkSpaceGroupMembers(groupId) {
+  const list = $('groupMemberList');
+  if (!list) return;
+
+  list.textContent = 'Loading members...';
+
+  const { data, error } = await db
+    .from('group_members')
+    .select('user_id,role')
+    .eq('group_id', groupId);
+
+  if (error) {
+    list.textContent = 'Could not load members.';
+    return;
+  }
+
+  list.innerHTML = '';
+
+  data.forEach(async member => {
+    const { data: profile } = await db
+      .from('profiles')
+      .select('username')
+      .eq('id', member.user_id)
+      .single();
+
+    const tag = document.createElement('span');
+    tag.className = 'group-member';
+
+    tag.textContent =
+      (profile?.username || 'Member') +
+      (member.role === 'owner' ? ' · Owner' : '');
+
+    list.appendChild(tag);
+  });
+
+  const owner = data.some(member =>
+    member.user_id === talkspaceCurrentUser.id &&
+    member.role === 'owner'
+  );
+
+  $('groupRenameButton').hidden = !owner;
+  $('groupAddFriendsButton').hidden = !owner;
+  $('groupDeleteButton').hidden = !owner;
+}
+
+
+// Add friends to group
+async function addTalkSpaceGroupFriends(groupId) {
+  const { data: existing, error: existingError } = await db
+    .from('group_members')
+    .select('user_id')
+    .eq('group_id', groupId);
+
+  if (existingError) {
+    showNotice(existingError.message);
+    return;
+  }
+
+  const existingIds = new Set(existing.map(member => member.user_id));
+
+  const available = getTalkSpaceGroupFriends()
+    .filter(friend => !existingIds.has(friend.id));
+
+  const { popup, content } = makeGroupPopup(
+    'Add Friends',
+    'Choose friends to invite to this group.'
+  );
+
+  const options = document.createElement('div');
+  options.className = 'group-options';
+
+  available.forEach(friend => {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const name = document.createElement('span');
+
+    checkbox.type = 'checkbox';
+    checkbox.value = friend.id;
+    name.textContent = friend.name;
+
+    label.append(checkbox, name);
+    options.appendChild(label);
+  });
+
+  if (!available.length) {
+    options.textContent = 'All your friends are already members.';
+  }
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'primary';
+  button.textContent = 'Add Selected Friends';
+
+  content.append(options, button);
+
+  button.onclick = async () => {
+    const ids = [...options.querySelectorAll('input:checked')]
+      .map(input => input.value);
+
+    if (!ids.length) {
+      showNotice('Select at least one friend.');
+      return;
+    }
+
+    button.disabled = true;
+
+    const { error } = await db.rpc(
+      'add_talkspace_group_members',
+      {
+        p_group_id: groupId,
+        p_member_ids: ids
+      }
+    );
+
+    if (error) {
+      showNotice('Could not add friends: ' + error.message);
+      button.disabled = false;
+      return;
+    }
+
+    popup.close();
+    popup.remove();
+
+    await loadTalkSpaceGroupMembers(groupId);
+    showNotice('Friends added!');
+  };
+}
+
+
+// Rename group
+async function renameTalkSpaceGroup(groupId) {
+  const current = $('activeTitle').textContent;
+  const name = prompt('Enter the new group name:', current);
+
+  if (name === null) return;
+
+  if (!name.trim()) {
+    showNotice('Group name cannot be empty.');
+    return;
+  }
+
+  const { error } = await db.rpc(
+    'rename_talkspace_group',
+    {
+      p_group_id: groupId,
+      p_name: name.trim()
+    }
+  );
+
+  if (error) {
+    showNotice('Rename failed: ' + error.message);
+    return;
+  }
+
+  $('activeTitle').textContent = name.trim();
+  $('groupSettingsTitle').textContent = name.trim();
+
+  const item = document.querySelector(
+    `[data-group-id="${groupId}"]`
+  );
+
+  if (item) item.querySelector('b').textContent = name.trim();
+
+  showNotice('Group name changed!');
+}
+
+
+// Delete group
+async function deleteTalkSpaceGroup(groupId) {
+  if (!confirm(
+    'Delete this group permanently? This cannot be undone.'
+  )) return;
+
+  const { error } = await db.rpc(
+    'delete_talkspace_group',
+    { p_group_id: groupId }
+  );
+
+  if (error) {
+    showNotice('Delete failed: ' + error.message);
+    return;
+  }
+
+  document.querySelector(
+    `[data-group-id="${groupId}"]`
+  )?.remove();
+
+  talkspaceActiveGroupId = null;
+
+  $('groupSettingsPanel')?.remove();
+  $('normalConversationContent').classList.add('hidden');
+  $('welcomeScreen').classList.remove('hidden');
+  $('messages').innerHTML = '';
+
+  showNotice('Group deleted.');
+}
+
+
+// Intercept the existing send button ONLY for group chats.
+// Private messages continue using your original code.
+$('messageForm').addEventListener('submit', async event => {
+  if (!talkspaceActiveGroupId) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  const input = $('messageInput');
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  input.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from('group_messages')
+      .insert({
+        group_id: talkspaceActiveGroupId,
+        sender_id: talkspaceCurrentUser.id,
+        content
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    displayTalkSpaceGroupMessage(data);
+    input.value = '';
+
+  } catch (error) {
+    showNotice('Group message failed: ' + error.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}, true);
+
+
+// Return to private chats without changing their original code.
+const originalPrivateChat = window.openTalkSpaceConversation;
+
+window.openTalkSpaceConversation = async function(userId, username) {
+  talkspaceActiveGroupId = null;
+  $('groupSettingsPanel')?.remove();
+
+  return originalPrivateChat(userId, username);
+};
+
+
+// Load groups whenever the existing messaging system initializes.
+const originalMessagingInit = initializeTalkSpaceMessaging;
+
+initializeTalkSpaceMessaging = async function(user = null) {
+  await originalMessagingInit(user);
+
+  if (!talkspaceCurrentUser) return;
+
+  await loadTalkSpaceGroups();
+
+  if (talkspaceGroupChannel) {
+    await db.removeChannel(talkspaceGroupChannel);
+  }
+
+  talkspaceGroupChannel = db
+    .channel('talkspace-groups-' + talkspaceCurrentUser.id)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'group_messages'
+      },
+      payload => {
+        if (payload.new.group_id === talkspaceActiveGroupId) {
+          displayTalkSpaceGroupMessage(payload.new);
+        }
+      }
+    )
+    .subscribe();
+};
