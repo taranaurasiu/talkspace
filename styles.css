@@ -1352,3 +1352,18 @@ dialog::backdrop { background: #030207cc; backdrop-filter: blur(7px); }
   .welcome-actions { gap: 9px; }
   .welcome-action { padding: 0 13px; font-size: 13px; }
 }
+/* WHITE WELCOME BUTTONS */
+.welcome-action {
+  background: #ffffff !important;
+  color: #080808 !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 0 0 18px #8b3dff35 !important;
+}
+
+.welcome-action:hover {
+  background: #e9e0ff !important;
+  color: #080808 !important;
+  border-color: #a855ff !important;
+  box-shadow: 0 0 25px #8b3dff80 !important;
+  transform: translateY(-2px);
+}
