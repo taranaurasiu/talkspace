@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 
 const authView = $('authView');
@@ -22,6 +21,7 @@ function showApp(user) {
     user.user_metadata?.username || 'Your profile';
 
   initializeTalkSpaceMessaging(user);
+  loadTalkAIChats(user);
 }
 
 async function saveProfile(user) {
@@ -252,10 +252,22 @@ $('logoutButton').addEventListener('click', async () => {
 
   talkspaceCurrentUser = null;
   talkspaceActiveRecipient = null;
+  talkspaceActiveGroupId = null;
+  talkAIUserId = null;
+  talkAIActiveChatId = null;
+  talkAIHistory = [];
+
+  if (talkAIChatList) talkAIChatList.innerHTML = '';
+  if (talkAIMessages) showTalkAIGreeting();
 
   if (talkspaceChannel) {
     await db.removeChannel(talkspaceChannel);
     talkspaceChannel = null;
+  }
+
+  if (talkspaceGroupChannel) {
+    await db.removeChannel(talkspaceGroupChannel);
+    talkspaceGroupChannel = null;
   }
 
   appView.classList.add('hidden');
@@ -303,7 +315,6 @@ async function initializeTalkSpaceMessaging(user = null) {
     user = data.user;
   }
 
-  // Avoid creating duplicate subscriptions.
   if (
     talkspaceCurrentUser?.id === user.id &&
     talkspaceChannel
@@ -437,7 +448,6 @@ $('messageForm').addEventListener('submit', async event => {
     if (error) throw error;
 
     displayTalkSpaceMessage(data);
-
     input.value = '';
 
   } catch (error) {
@@ -647,9 +657,8 @@ $('dialogAction').addEventListener('click', async event => {
 
   showNotice('Friend added: ' + friend.username + '!');
 });
-
 // ===============================
-// TALKAI CONNECTION
+// TALKAI CONNECTION + SAVED CHAT HISTORY
 // ===============================
 
 const talkAIButton = $('talkAIButton');
@@ -658,35 +667,34 @@ const talkAINewChat = $('talkAINewChat');
 const talkAIMessages = $('talkAIMessages');
 const talkAIForm = $('talkAIForm');
 const talkAIInput = $('talkAIInput');
+const talkAIChatList = $('talkAIChatList');
 
 let talkAIMode = 'smart';
-
-// Stores successful messages in the current TalkAI conversation.
 let talkAIHistory = [];
+let talkAIActiveChatId = null;
+let talkAIUserId = null;
 
 function showTalkAI() {
   document.querySelectorAll('.chat-area').forEach(area => {
     area.classList.toggle('hidden', area !== talkAIView);
   });
 
-  talkAIInput.focus();
+  if (talkAIInput) talkAIInput.focus();
+  loadTalkAIChats();
 }
 
 function showNormalChat() {
-  talkAIView.classList.add('hidden');
+  if (talkAIView) talkAIView.classList.add('hidden');
 
   const normalChat = document.querySelector(
     '.chat-area:not(#talkAIView)'
   );
 
-  if (normalChat) {
-    normalChat.classList.remove('hidden');
-  }
+  if (normalChat) normalChat.classList.remove('hidden');
 }
 
 function addTalkAIMessage(content, type = 'received') {
   const row = document.createElement('div');
-
   row.className = `message ${type}`;
 
   const bubble = document.createElement('div');
@@ -697,46 +705,201 @@ function addTalkAIMessage(content, type = 'received') {
 
   bubble.appendChild(p);
   row.appendChild(bubble);
-
   talkAIMessages.appendChild(row);
   talkAIMessages.scrollTop = talkAIMessages.scrollHeight;
 
   return row;
 }
 
-// Open TalkAI.
-talkAIButton.addEventListener('click', showTalkAI);
+function showTalkAIGreeting() {
+  talkAIMessages.innerHTML = '';
+  addTalkAIMessage('Hey! I am TalkAI. What would you like to talk about?');
+}
 
-// Select AI mode.
-talkAIView.querySelectorAll('[data-mode]').forEach(button => {
-  button.addEventListener('click', () => {
-    talkAIMode = button.dataset.mode;
+function setTalkAIMode(mode) {
+  talkAIMode = mode || 'smart';
 
-    talkAIView.querySelectorAll('[data-mode]').forEach(btn => {
-      btn.classList.toggle('active', btn === button);
-    });
+  talkAIView.querySelectorAll('[data-mode]').forEach(button => {
+    button.classList.toggle('active', button.dataset.mode === talkAIMode);
   });
-});
+}
 
-// Start a completely new TalkAI conversation.
-talkAINewChat.addEventListener('click', () => {
-  talkAIHistory = [];
+function renderTalkAIChatList(chats = []) {
+  if (!talkAIChatList) return;
+
+  talkAIChatList.innerHTML = '';
+
+  if (!chats.length) {
+    const empty = document.createElement('p');
+    empty.className = 'talkai-empty';
+    empty.textContent = 'Your saved chats will appear here.';
+    talkAIChatList.appendChild(empty);
+    return;
+  }
+
+  chats.forEach(chat => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'talkai-chat-item';
+    button.classList.toggle('active', chat.id === talkAIActiveChatId);
+    button.textContent = chat.title || 'New chat';
+    button.title = chat.title || 'New chat';
+
+    button.addEventListener('click', () => openTalkAIChat(chat.id));
+    talkAIChatList.appendChild(button);
+  });
+}
+
+async function loadTalkAIChats(user = null) {
+  if (!db || !talkAIChatList) return;
+
+  try {
+    if (!user) {
+      const { data, error } = await db.auth.getUser();
+      if (error) throw error;
+      user = data.user;
+    }
+
+    if (!user) {
+      renderTalkAIChatList([]);
+      return;
+    }
+
+    talkAIUserId = user.id;
+
+    const { data, error } = await db
+      .from('talkai_chats')
+      .select('id,title,mode,updated_at')
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false });
+
+    if (error) throw error;
+
+    renderTalkAIChatList(data || []);
+  } catch (error) {
+    console.error('Could not load TalkAI chats:', error);
+    renderTalkAIChatList([]);
+    showNotice('Could not load TalkAI history: ' + error.message);
+  }
+}
+
+async function openTalkAIChat(chatId) {
+  if (!db || !talkAIUserId) {
+    await loadTalkAIChats();
+  }
+
+  if (!talkAIUserId) return;
+
+  const { data, error } = await db
+    .from('talkai_chats')
+    .select('id,title,mode,messages')
+    .eq('id', chatId)
+    .eq('user_id', talkAIUserId)
+    .single();
+
+  if (error) {
+    showNotice('Could not open this TalkAI chat: ' + error.message);
+    return;
+  }
+
+  talkAIActiveChatId = data.id;
+  talkAIHistory = Array.isArray(data.messages) ? data.messages : [];
+  setTalkAIMode(data.mode || 'smart');
 
   talkAIMessages.innerHTML = '';
 
-  addTalkAIMessage(
-    'Hey! I am TalkAI. What would you like to talk about?'
-  );
+  if (!talkAIHistory.length) {
+    showTalkAIGreeting();
+  } else {
+    talkAIHistory.forEach(message => {
+      addTalkAIMessage(
+        message.content || '',
+        message.role === 'user' ? 'sent' : 'received'
+      );
+    });
+  }
 
+  await loadTalkAIChats();
+  showTalkAI();
+}
+
+async function saveTalkAIConversation() {
+  if (!talkAIUserId) {
+    const { data, error } = await db.auth.getUser();
+    if (error) throw error;
+    if (!data.user) throw new Error('Please log in to save TalkAI chats.');
+    talkAIUserId = data.user.id;
+  }
+
+  const firstUserMessage = talkAIHistory.find(message => message.role === 'user');
+  const title = firstUserMessage
+    ? firstUserMessage.content.trim().slice(0, 38) +
+      (firstUserMessage.content.trim().length > 38 ? '…' : '')
+    : 'New chat';
+
+  const values = {
+    user_id: talkAIUserId,
+    title,
+    messages: talkAIHistory,
+    mode: talkAIMode,
+    updated_at: new Date().toISOString()
+  };
+
+  if (talkAIActiveChatId) {
+    const { error } = await db
+      .from('talkai_chats')
+      .update(values)
+      .eq('id', talkAIActiveChatId)
+      .eq('user_id', talkAIUserId);
+
+    if (error) throw error;
+  } else {
+    const { data, error } = await db
+      .from('talkai_chats')
+      .insert(values)
+      .select('id')
+      .single();
+
+    if (error) throw error;
+    talkAIActiveChatId = data.id;
+  }
+
+  await loadTalkAIChats();
+}
+
+talkAIButton.addEventListener('click', showTalkAI);
+
+talkAIView.querySelectorAll('[data-mode]').forEach(button => {
+  button.addEventListener('click', async () => {
+    setTalkAIMode(button.dataset.mode);
+
+    if (talkAIActiveChatId && talkAIUserId) {
+      const { error } = await db
+        .from('talkai_chats')
+        .update({
+          mode: talkAIMode,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', talkAIActiveChatId)
+        .eq('user_id', talkAIUserId);
+
+      if (error) console.error('Could not save TalkAI mode:', error);
+    }
+  });
+});
+
+talkAINewChat.addEventListener('click', () => {
+  talkAIActiveChatId = null;
+  talkAIHistory = [];
+  showTalkAIGreeting();
+  loadTalkAIChats();
   talkAIInput.focus();
 });
 
-// Send message to TalkAI.
 talkAIForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const message = talkAIInput.value.trim();
-
   if (!message) return;
 
   if (!db) {
@@ -746,31 +909,25 @@ talkAIForm.addEventListener('submit', async event => {
 
   talkAIInput.disabled = true;
 
-  const sendButton = talkAIForm.querySelector(
-    'button[type="submit"]'
-  );
-
+  const sendButton = talkAIForm.querySelector('button[type="submit"]');
   if (sendButton) sendButton.disabled = true;
 
   addTalkAIMessage(message, 'sent');
-
   talkAIInput.value = '';
 
-  const loadingMessage = addTalkAIMessage(
-    'TalkAI is thinking...'
-  );
+  const loadingMessage = addTalkAIMessage('TalkAI is thinking...');
 
   try {
     const { data: sessionData, error: sessionError } =
       await db.auth.getSession();
 
     if (sessionError) throw sessionError;
-
     if (!sessionData.session) {
       throw new Error('Please log in to use TalkAI.');
     }
 
-    // Send the previous conversation to the Edge Function.
+    talkAIUserId = sessionData.session.user.id;
+
     const { data, error } = await db.functions.invoke('talkai', {
       body: {
         message,
@@ -789,7 +946,6 @@ talkAIForm.addEventListener('submit', async event => {
 
     loadingMessage.remove();
 
-    // Save both messages only after a successful response.
     talkAIHistory.push(
       {
         role: 'user',
@@ -801,10 +957,14 @@ talkAIForm.addEventListener('submit', async event => {
       }
     );
 
-    // Keep the conversation history within a sensible limit.
-    talkAIHistory = talkAIHistory.slice(-20);
-
     addTalkAIMessage(data.reply);
+
+    try {
+      await saveTalkAIConversation();
+    } catch (saveError) {
+      console.error('TalkAI reply could not be saved:', saveError);
+      showNotice('TalkAI replied, but saving failed: ' + saveError.message);
+    }
 
   } catch (error) {
     loadingMessage.remove();
@@ -826,7 +986,6 @@ talkAIForm.addEventListener('submit', async event => {
 
 // ==========================================
 // TALKSPACE GROUPS — COMPLETE ADD-ON
-// Paste at the VERY BOTTOM of app.js
 // ==========================================
 
 let talkspaceActiveGroupId = null;
@@ -906,7 +1065,6 @@ groupCSS.textContent = `
 `;
 document.head.appendChild(groupCSS);
 
-
 // Remove the old placeholder button action.
 const oldGroupButton = $('newGroupButton');
 
@@ -915,7 +1073,6 @@ if (oldGroupButton) {
   oldGroupButton.replaceWith(newGroupButton);
   newGroupButton.addEventListener('click', openCreateGroup);
 }
-
 
 // Popup helper
 function makeGroupPopup(title, description) {
@@ -955,7 +1112,6 @@ function makeGroupPopup(title, description) {
   return { popup, content };
 }
 
-
 // Get friends from the sidebar
 function getTalkSpaceGroupFriends() {
   return [...document.querySelectorAll('.chat-item[data-user-id]')]
@@ -964,7 +1120,6 @@ function getTalkSpaceGroupFriends() {
       name: item.querySelector('b')?.textContent || 'Friend'
     }));
 }
-
 
 // Create a group
 async function openCreateGroup() {
@@ -1055,7 +1210,6 @@ async function openCreateGroup() {
   };
 }
 
-
 // Load groups
 async function loadTalkSpaceGroups() {
   if (!talkspaceCurrentUser) return;
@@ -1076,7 +1230,6 @@ async function loadTalkSpaceGroups() {
 
   data.forEach(addTalkSpaceGroupToSidebar);
 }
-
 
 // Add group to sidebar
 function addTalkSpaceGroupToSidebar(group) {
@@ -1113,7 +1266,6 @@ function addTalkSpaceGroupToSidebar(group) {
   list.appendChild(item);
 }
 
-
 // Display a group message
 function displayTalkSpaceGroupMessage(message) {
   if (groupMessageIds.has(message.id)) return;
@@ -1138,7 +1290,6 @@ function displayTalkSpaceGroupMessage(message) {
   $('messages').appendChild(row);
   $('messages').scrollTop = $('messages').scrollHeight;
 }
-
 
 // Open a group
 async function openTalkSpaceGroup(groupId, groupName) {
@@ -1206,8 +1357,6 @@ async function openTalkSpaceGroup(groupId, groupName) {
 
   data.forEach(displayTalkSpaceGroupMessage);
 }
-
-
 // Load group members
 async function loadTalkSpaceGroupMembers(groupId) {
   const list = $('groupMemberList');
@@ -1253,7 +1402,6 @@ async function loadTalkSpaceGroupMembers(groupId) {
   $('groupAddFriendsButton').hidden = !owner;
   $('groupDeleteButton').hidden = !owner;
 }
-
 
 // Add friends to group
 async function addTalkSpaceGroupFriends(groupId) {
@@ -1337,7 +1485,6 @@ async function addTalkSpaceGroupFriends(groupId) {
   };
 }
 
-
 // Rename group
 async function renameTalkSpaceGroup(groupId) {
   const current = $('activeTitle').textContent;
@@ -1375,7 +1522,6 @@ async function renameTalkSpaceGroup(groupId) {
   showNotice('Group name changed!');
 }
 
-
 // Delete group
 async function deleteTalkSpaceGroup(groupId) {
   if (!confirm(
@@ -1406,9 +1552,8 @@ async function deleteTalkSpaceGroup(groupId) {
   showNotice('Group deleted.');
 }
 
-
 // Intercept the existing send button ONLY for group chats.
-// Private messages continue using your original code.
+// Private messages continue using their original code.
 $('messageForm').addEventListener('submit', async event => {
   if (!talkspaceActiveGroupId) return;
 
@@ -1446,7 +1591,6 @@ $('messageForm').addEventListener('submit', async event => {
   }
 }, true);
 
-
 // Return to private chats without changing their original code.
 const originalPrivateChat = window.openTalkSpaceConversation;
 
@@ -1456,7 +1600,6 @@ window.openTalkSpaceConversation = async function(userId, username) {
 
   return originalPrivateChat(userId, username);
 };
-
 
 // Load groups whenever the existing messaging system initializes.
 const originalMessagingInit = initializeTalkSpaceMessaging;
@@ -1530,7 +1673,6 @@ groupHeaderStyle.textContent = `
 `;
 document.head.appendChild(groupHeaderStyle);
 
-
 async function showTalkSpaceGroupDetails(groupId) {
   const { popup, content } = makeGroupPopup(
     'Group details',
@@ -1597,7 +1739,6 @@ async function showTalkSpaceGroupDetails(groupId) {
   content.append(addButton, deleteButton);
 }
 
-
 // Replace the group-opening layout
 async function openTalkSpaceGroup(groupId, groupName) {
   talkspaceActiveGroupId = groupId;
@@ -1635,7 +1776,6 @@ async function openTalkSpaceGroup(groupId, groupName) {
 
   data.forEach(displayTalkSpaceGroupMessage);
 }
-
 
 // Remove group click behavior when opening a private chat
 const previousGroupDetailsPrivateOpen =
