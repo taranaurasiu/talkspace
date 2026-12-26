@@ -1489,3 +1489,164 @@ initializeTalkSpaceMessaging = async function(user = null) {
     )
     .subscribe();
 };
+
+/* TALKSPACE GROUP DETAILS REDESIGN */
+
+const groupHeaderStyle = document.createElement('style');
+groupHeaderStyle.textContent = `
+#activeTitle[data-group-clickable="true"] {
+  cursor: pointer;
+}
+#activeTitle[data-group-clickable="true"]:hover {
+  color: #bd8aff;
+}
+#activeAvatar.group-profile-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #35145f, #8b45e8);
+  border: 2px solid #9b5cff;
+  font-size: 23px;
+}
+#groupPopupContent .group-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+#groupPopupContent .group-detail-member {
+  padding: 11px;
+  border: 1px solid #493064;
+  background: #17101f;
+  color: white;
+  border-radius: 10px;
+}
+#groupPopupContent button {
+  margin: 5px 4px;
+}
+`;
+document.head.appendChild(groupHeaderStyle);
+
+
+async function showTalkSpaceGroupDetails(groupId) {
+  const { popup, content } = makeGroupPopup(
+    'Group details',
+    'People in this group'
+  );
+
+  const list = document.createElement('div');
+  list.className = 'group-details-list';
+  list.textContent = 'Loading members...';
+  content.appendChild(list);
+
+  const { data, error } = await db
+    .from('group_members')
+    .select('user_id,role')
+    .eq('group_id', groupId);
+
+  if (error) {
+    list.textContent = 'Could not load group members.';
+    return;
+  }
+
+  list.innerHTML = '';
+
+  const owner = data.some(member =>
+    member.user_id === talkspaceCurrentUser.id &&
+    member.role === 'owner'
+  );
+
+  for (const member of data) {
+    const { data: profile } = await db
+      .from('profiles')
+      .select('username')
+      .eq('id', member.user_id)
+      .maybeSingle();
+
+    const person = document.createElement('div');
+    person.className = 'group-detail-member';
+    person.textContent =
+      '👤  ' + (profile?.username || 'Member') +
+      (member.role === 'owner' ? ' · Owner' : '');
+
+    list.appendChild(person);
+  }
+
+  const addButton = document.createElement('button');
+  addButton.textContent = '＋ Add Friends';
+  addButton.hidden = !owner;
+  addButton.onclick = () => {
+    popup.close();
+    popup.remove();
+    addTalkSpaceGroupFriends(groupId);
+  };
+
+  const deleteButton = document.createElement('button');
+  deleteButton.textContent = 'Delete Group';
+  deleteButton.className = 'delete-group';
+  deleteButton.hidden = !owner;
+  deleteButton.onclick = () => {
+    popup.close();
+    popup.remove();
+    deleteTalkSpaceGroup(groupId);
+  };
+
+  content.append(addButton, deleteButton);
+}
+
+
+// Replace the group-opening layout
+async function openTalkSpaceGroup(groupId, groupName) {
+  talkspaceActiveGroupId = groupId;
+  talkspaceActiveRecipient = null;
+
+  showNormalChat();
+
+  $('welcomeScreen').classList.add('hidden');
+  $('normalConversationContent').classList.remove('hidden');
+
+  $('activeTitle').textContent = groupName;
+  $('activeTitle').dataset.groupClickable = 'true';
+  $('activeTitle').title = 'Click to view group details';
+  $('activeTitle').onclick = () => showTalkSpaceGroupDetails(groupId);
+
+  $('activeAvatar').textContent = '👥';
+  $('activeAvatar').classList.add('group-profile-picture');
+  $('activeSubtitle').textContent = 'Group conversation';
+
+  $('groupSettingsPanel')?.remove();
+
+  $('messages').innerHTML = '';
+  groupMessageIds.clear();
+
+  const { data, error } = await db
+    .from('group_messages')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    showNotice('Could not load messages: ' + error.message);
+    return;
+  }
+
+  data.forEach(displayTalkSpaceGroupMessage);
+}
+
+
+// Remove group click behavior when opening a private chat
+const previousGroupDetailsPrivateOpen =
+  window.openTalkSpaceConversation;
+
+window.openTalkSpaceConversation = async function(userId, username) {
+  $('activeTitle').onclick = null;
+  $('activeTitle').removeAttribute('data-group-clickable');
+  $('activeTitle').removeAttribute('title');
+  $('activeAvatar').classList.remove('group-profile-picture');
+  $('groupSettingsPanel')?.remove();
+
+  return previousGroupDetailsPrivateOpen(userId, username);
+};
