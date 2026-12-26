@@ -4,11 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#170B22">
+  <meta name="theme-color" content="#09090d">
   <title>TalkSpace — Your people. Your space.</title>
   <meta name="description" content="TalkSpace — Your people. Your space.">
   <link rel="stylesheet" href="styles.css">
-
 </head>
 
 <body>
@@ -110,7 +109,6 @@
     <!-- NORMAL CHAT AREA -->
     <section class="chat-area" id="normalChatView">
 
-      <!-- WELCOME SCREEN -->
       <div id="welcomeScreen">
 
         <div class="welcome-logo">
@@ -123,26 +121,19 @@
         </div>
 
         <div class="welcome-actions">
-          <button
-            type="button"
-            class="welcome-action"
-            id="welcomeAddFriendButton">
+
+          <button type="button" class="welcome-action" id="welcomeAddFriendButton">
             ＋ Add Friend
           </button>
 
-          <button
-            type="button"
-            class="welcome-action"
-            id="welcomeInviteButton">
+          <button type="button" class="welcome-action" id="welcomeInviteButton">
             ↗ Invite a Friend
           </button>
 
-          <button
-            type="button"
-            class="welcome-action"
-            id="welcomeTalkAIButton">
+          <button type="button" class="welcome-action" id="welcomeTalkAIButton">
             ✦ TalkAI
           </button>
+
         </div>
 
       </div>
@@ -171,50 +162,87 @@
     </section>
 
     <!-- TALKAI AREA -->
-    <section class="chat-area hidden" id="talkAIView">
+    <section class="chat-area hidden talkai-layout" id="talkAIView">
 
-      <header class="chat-header">
-        <div class="avatar">✦</div>
-        <div>
-          <h2>TalkAI</h2>
-          <p>Your AI. Your space.</p>
-        </div>
-        <button type="button" id="talkAINewChat">＋ New chat</button>
-      </header>
+      <!-- MAIN TALKAI CONVERSATION -->
+      <div class="talkai-main">
 
-      <div class="talkai-modes">
-        <button type="button" class="talkai-mode active" data-mode="smart">
-          ✦ Smart
-        </button>
+        <header class="chat-header talkai-header">
+          <div class="avatar">✦</div>
 
-        <button type="button" class="talkai-mode" data-mode="friendly">
-          ☺ Friendly
-        </button>
-
-        <button type="button" class="talkai-mode" data-mode="study">
-          📚 Study
-        </button>
-      </div>
-
-      <div id="talkAIMessages" class="messages">
-        <div class="message received">
-          <div class="bubble">
-            <b>TalkAI</b>
-            <p>Hey! I'm TalkAI. What would you like to talk about?</p>
+          <div>
+            <h2 id="talkAIHeading">TalkAI</h2>
+            <p>Your AI. Your space.</p>
           </div>
+        </header>
+
+        <!-- MODES -->
+        <div class="talkai-modes">
+
+          <button type="button" class="talkai-mode active" data-mode="smart">
+            ✦ Smart
+          </button>
+
+          <button type="button" class="talkai-mode" data-mode="friendly">
+            ☺ Friendly
+          </button>
+
+          <button type="button" class="talkai-mode" data-mode="study">
+            📚 Study
+          </button>
+
         </div>
+
+        <!-- MESSAGES -->
+        <div id="talkAIMessages" class="messages">
+
+          <div class="message received">
+            <div class="bubble">
+              <b>TalkAI</b>
+              <p>Hey! I'm TalkAI. What would you like to talk about?</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- INPUT -->
+        <form id="talkAIForm" class="composer">
+
+          <input
+            id="talkAIInput"
+            placeholder="Ask TalkAI anything..."
+            autocomplete="off"
+            maxlength="4000"
+            required
+          >
+
+          <button class="send" type="submit">Send</button>
+
+        </form>
+
       </div>
 
-      <form id="talkAIForm" class="composer">
-        <input
-          id="talkAIInput"
-          placeholder="Ask TalkAI anything..."
-          autocomplete="off"
-          maxlength="4000"
-          required
-        >
-        <button class="send" type="submit">Send</button>
-      </form>
+      <!-- RIGHT CONVERSATION HISTORY -->
+      <aside class="talkai-history">
+
+        <button
+          type="button"
+          id="talkAINewChat"
+          class="talkai-new-chat">
+          ＋ New Chat
+        </button>
+
+        <h3>Your conversations</h3>
+
+        <div id="talkAIChatList" class="talkai-chat-list">
+
+          <p class="talkai-empty">
+            Your saved chats will appear here.
+          </p>
+
+        </div>
+
+      </aside>
 
     </section>
 
@@ -223,11 +251,19 @@
   <!-- DIALOG -->
   <dialog id="simpleDialog">
     <form method="dialog" class="dialog-card">
+
       <button class="dialog-close" aria-label="Close">×</button>
+
       <h2 id="dialogTitle">TalkSpace</h2>
+
       <p id="dialogText"></p>
+
       <input id="dialogInput" placeholder="Enter details">
-      <button type="button" class="primary" id="dialogAction">Continue</button>
+
+      <button type="button" class="primary" id="dialogAction">
+        Continue
+      </button>
+
     </form>
   </dialog>
 
@@ -261,6 +297,7 @@
 
     document.getElementById('welcomeInviteButton')
       .addEventListener('click', async () => {
+
         const invite = {
           title: 'Join me on TalkSpace',
           text: 'Come chat with me on TalkSpace!',
@@ -268,22 +305,24 @@
         };
 
         try {
+
           if (navigator.share) {
             await navigator.share(invite);
           } else {
             await navigator.clipboard.writeText(invite.url);
             alert('TalkSpace link copied!');
           }
+
         } catch (error) {
+
           if (error.name !== 'AbortError') {
             alert('Could not share the link. Please try again.');
           }
+
         }
+
       });
   </script>
 
 </body>
 </html>
-
-
-
