@@ -1,3 +1,4 @@
+
 const $ = id => document.getElementById(id);
 
 const authView = $('authView');
@@ -5,9 +6,9 @@ const appView = $('appView');
 const notice = $('authNotice');
 const db = window.talkspaceDB;
 
-// ===============================
+// ==========================================
 // GENERAL HELPERS
-// ===============================
+// ==========================================
 
 function showNotice(message) {
   if (notice) notice.textContent = message;
@@ -39,9 +40,9 @@ async function saveProfile(user) {
   if (error) throw error;
 }
 
-// ===============================
+// ==========================================
 // LOGIN SESSION
-// ===============================
+// ==========================================
 
 if (!db) {
   showNotice('Database connection unavailable. Please refresh.');
@@ -64,9 +65,9 @@ if (!db) {
   });
 }
 
-// ===============================
-// SIGNUP AND LOGIN TABS
-// ===============================
+// ==========================================
+// AUTH TABS
+// ==========================================
 
 document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -88,12 +89,12 @@ document.querySelectorAll('.tab').forEach(btn => {
   });
 });
 
-// ===============================
-// CREATE ACCOUNT
-// ===============================
+// ==========================================
+// SIGNUP
+// ==========================================
 
-$('signupForm').addEventListener('submit', async e => {
-  e.preventDefault();
+$('signupForm').addEventListener('submit', async event => {
+  event.preventDefault();
 
   const email = $('signupEmail').value.trim();
   const username = $('signupUsername').value.trim();
@@ -146,17 +147,17 @@ $('signupForm').addEventListener('submit', async e => {
         'Account created! Check your email to confirm your account, then log in.'
       );
     }
-  } catch (err) {
-    showNotice('Signup error: ' + err.message);
+  } catch (error) {
+    showNotice('Signup error: ' + error.message);
   }
 });
 
-// ===============================
-// LOG IN
-// ===============================
+// ==========================================
+// LOGIN
+// ==========================================
 
-$('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
+$('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
 
   const email = $('loginEmail').value.trim();
   const password = $('loginPassword').value;
@@ -176,14 +177,14 @@ $('loginForm').addEventListener('submit', async e => {
     await saveProfile(data.user);
     showApp(data.user);
     showNotice('You are logged in!');
-  } catch (err) {
-    showNotice('Login error: ' + err.message);
+  } catch (error) {
+    showNotice('Login error: ' + error.message);
   }
 });
 
-// ===============================
+// ==========================================
 // PASSWORD RECOVERY
-// ===============================
+// ==========================================
 
 $('forgotButton').addEventListener('click', async () => {
   const email = $('loginEmail').value.trim();
@@ -194,7 +195,7 @@ $('forgotButton').addEventListener('click', async () => {
 
   try {
     const { error } = await db.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/talkspace/'
+      redirectTo: window.location.origin
     });
 
     if (error) throw error;
@@ -202,14 +203,14 @@ $('forgotButton').addEventListener('click', async () => {
     showNotice(
       'Password reset instructions sent if that account exists.'
     );
-  } catch (err) {
-    showNotice('Recovery error: ' + err.message);
+  } catch (error) {
+    showNotice('Recovery error: ' + error.message);
   }
 });
 
-// ===============================
+// ==========================================
 // GOOGLE SIGN-IN
-// ===============================
+// ==========================================
 
 $('googleButton').addEventListener('click', () => {
   showNotice(
@@ -217,28 +218,34 @@ $('googleButton').addEventListener('click', () => {
   );
 });
 
-// ===============================
+// ==========================================
 // DIALOGS
-// ===============================
+// ==========================================
 
-function showDialog(title, desc, placeholder) {
+function showDialog(title, description, placeholder) {
   $('dialogTitle').textContent = title;
-  $('dialogText').textContent = desc;
+  $('dialogText').textContent = description;
   $('dialogInput').placeholder = placeholder;
   $('simpleDialog').showModal();
 }
 
-$('newGroupButton').addEventListener('click', () => {
-  showDialog(
-    'Create a group',
-    'Group creation is coming soon.',
-    'Group name'
-  );
-});
+// ==========================================
+// GLOBAL CHAT STATE
+// ==========================================
 
-// ===============================
+let talkspaceCurrentUser = null;
+let talkspaceActiveRecipient = null;
+let talkspaceActiveGroupId = null;
+
+let talkspaceChannel = null;
+let talkspaceGroupChannel = null;
+
+const talkspaceDisplayedMessages = new Set();
+const groupMessageIds = new Set();
+
+// ==========================================
 // LOGOUT
-// ===============================
+// ==========================================
 
 $('logoutButton').addEventListener('click', async () => {
   if (!db) return showNotice('Database connection unavailable.');
@@ -253,9 +260,13 @@ $('logoutButton').addEventListener('click', async () => {
   talkspaceCurrentUser = null;
   talkspaceActiveRecipient = null;
   talkspaceActiveGroupId = null;
+
   talkAIUserId = null;
   talkAIActiveChatId = null;
   talkAIHistory = [];
+
+  talkspaceDisplayedMessages.clear();
+  groupMessageIds.clear();
 
   if (talkAIChatList) talkAIChatList.innerHTML = '';
   if (talkAIMessages) showTalkAIGreeting();
@@ -276,12 +287,12 @@ $('logoutButton').addEventListener('click', async () => {
   showNotice('You have logged out.');
 });
 
-// ===============================
+// ==========================================
 // CHAT SEARCH
-// ===============================
+// ==========================================
 
-$('chatSearch').addEventListener('input', e => {
-  const search = e.target.value.toLowerCase();
+$('chatSearch').addEventListener('input', event => {
+  const search = event.target.value.toLowerCase();
 
   document.querySelectorAll('.chat-item').forEach(item => {
     item.classList.toggle(
@@ -291,15 +302,9 @@ $('chatSearch').addEventListener('input', e => {
   });
 });
 
-// ===============================
-// REAL TALKSPACE MESSAGING
-// ===============================
-
-let talkspaceCurrentUser = null;
-let talkspaceActiveRecipient = null;
-let talkspaceChannel = null;
-
-const talkspaceDisplayedMessages = new Set();
+// ==========================================
+// PRIVATE MESSAGING
+// ==========================================
 
 async function initializeTalkSpaceMessaging(user = null) {
   if (!db) return;
@@ -308,7 +313,7 @@ async function initializeTalkSpaceMessaging(user = null) {
     const { data, error } = await db.auth.getUser();
 
     if (error || !data.user) {
-      console.error('Could not identify logged-in user:', error);
+      console.error('Could not identify user:', error);
       return;
     }
 
@@ -343,7 +348,8 @@ async function initializeTalkSpaceMessaging(user = null) {
       },
       payload => {
         if (
-          payload.new.sender_id === talkspaceActiveRecipient
+          payload.new.sender_id === talkspaceActiveRecipient &&
+          !talkspaceActiveGroupId
         ) {
           displayTalkSpaceMessage(payload.new);
         }
@@ -352,6 +358,9 @@ async function initializeTalkSpaceMessaging(user = null) {
       }
     )
     .subscribe();
+
+  await loadTalkSpaceGroups();
+  initializeTalkSpaceGroupRealtime();
 }
 
 function displayTalkSpaceMessage(message) {
@@ -369,31 +378,43 @@ function displayTalkSpaceMessage(message) {
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
 
-  const p = document.createElement('p');
-  p.textContent = message.content;
+  const text = document.createElement('p');
+  text.textContent = message.content;
 
-  bubble.appendChild(p);
+  bubble.appendChild(text);
   row.appendChild(bubble);
 
   $('messages').appendChild(row);
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 
-// Open a real conversation.
+// ==========================================
+// OPEN PRIVATE CONVERSATION
+// ==========================================
+
 window.openTalkSpaceConversation = async function(userId, username) {
   if (!talkspaceCurrentUser) {
     showNotice('Please log in first.');
     return;
   }
 
+  talkspaceActiveGroupId = null;
+  talkspaceActiveRecipient = userId;
+
+  $('activeTitle').onclick = null;
+  $('activeTitle').removeAttribute('data-group-clickable');
+  $('activeTitle').removeAttribute('title');
+
+  $('activeAvatar').classList.remove('group-profile-picture');
+
+  $('groupSettingsPanel')?.remove();
+
   showNormalChat();
 
   $('welcomeScreen').classList.add('hidden');
   $('normalConversationContent').classList.remove('hidden');
 
-  talkspaceActiveRecipient = userId;
   talkspaceDisplayedMessages.clear();
-
   $('messages').innerHTML = '';
 
   $('activeTitle').textContent = username;
@@ -402,11 +423,13 @@ window.openTalkSpaceConversation = async function(userId, username) {
 
   $('activeSubtitle').textContent = 'TalkSpace conversation';
 
+  const currentUserId = talkspaceCurrentUser.id;
+
   const { data, error } = await db
     .from('messages')
     .select('*')
     .or(
-      `and(sender_id.eq.${talkspaceCurrentUser.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${talkspaceCurrentUser.id})`
+      `and(sender_id.eq.${currentUserId},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${currentUserId})`
     )
     .order('created_at', { ascending: true });
 
@@ -415,11 +438,18 @@ window.openTalkSpaceConversation = async function(userId, username) {
     return;
   }
 
+  if (talkspaceActiveRecipient !== userId) return;
+
   data.forEach(displayTalkSpaceMessage);
 };
 
-// Send a real message.
+// ==========================================
+// SEND PRIVATE MESSAGE
+// ==========================================
+
 $('messageForm').addEventListener('submit', async event => {
+  if (talkspaceActiveGroupId) return;
+
   event.preventDefault();
 
   const input = $('messageInput');
@@ -450,6 +480,7 @@ $('messageForm').addEventListener('submit', async event => {
     displayTalkSpaceMessage(data);
     input.value = '';
 
+    await refreshFriendPreview(talkspaceActiveRecipient);
   } catch (error) {
     showNotice('Message failed: ' + error.message);
   } finally {
@@ -458,9 +489,9 @@ $('messageForm').addEventListener('submit', async event => {
   }
 });
 
-// ===============================
+// ==========================================
 // FRIEND SYSTEM
-// ===============================
+// ==========================================
 
 window.talkspaceRecipientId = null;
 
@@ -479,7 +510,7 @@ async function loadTalkSpaceFriends() {
     return;
   }
 
-  for (const friendship of data) {
+  for (const friendship of data || []) {
     const friendId =
       friendship.user1_id === talkspaceCurrentUser.id
         ? friendship.user2_id
@@ -492,12 +523,14 @@ async function loadTalkSpaceFriends() {
       .single();
 
     if (!profileError && profile) {
-      addFriendToSidebar(friendId, profile.username);
+      await addFriendToSidebar(friendId, profile.username);
     }
   }
 }
 
 async function refreshFriendPreview(userId) {
+  if (!talkspaceCurrentUser) return;
+
   const item = document.querySelector(
     `.chat-item[data-user-id="${userId}"]`
   );
@@ -507,7 +540,7 @@ async function refreshFriendPreview(userId) {
   const preview = item.querySelector('small');
   if (!preview) return;
 
-  const { data } = await db
+  const { data, error } = await db
     .from('messages')
     .select('content')
     .or(
@@ -516,26 +549,31 @@ async function refreshFriendPreview(userId) {
     .order('created_at', { ascending: false })
     .limit(1);
 
-  if (data && data.length > 0) {
+  if (error) return;
+
+  if (data?.length) {
     const content = data[0].content;
 
     preview.textContent =
       content.length > 28
         ? content.slice(0, 28) + '...'
         : content;
+  } else {
+    preview.textContent = 'Start a conversation';
   }
 }
 
-// Add friend to sidebar.
 async function addFriendToSidebar(userId, username) {
   const chatList = document.querySelector('.chat-list');
+
+  if (!chatList) return;
 
   if (chatList.querySelector(`[data-user-id="${userId}"]`)) {
     return;
   }
 
   const item = document.createElement('button');
-
+  item.type = 'button';
   item.className = 'chat-item';
   item.dataset.userId = userId;
 
@@ -551,11 +589,8 @@ async function addFriendToSidebar(userId, username) {
   const preview = document.createElement('small');
   preview.textContent = 'Loading messages...';
 
-  details.appendChild(name);
-  details.appendChild(preview);
-
-  item.appendChild(avatar);
-  item.appendChild(details);
+  details.append(name, preview);
+  item.append(avatar, details);
 
   item.addEventListener('click', () => {
     document.querySelectorAll('.chat-item').forEach(chat => {
@@ -570,13 +605,12 @@ async function addFriendToSidebar(userId, username) {
   chatList.appendChild(item);
 
   await refreshFriendPreview(userId);
-
-  if (preview.textContent === 'Loading messages...') {
-    preview.textContent = 'Start a conversation';
-  }
 }
 
-// Open Add Friend dialog.
+// ==========================================
+// ADD FRIEND
+// ==========================================
+
 $('addFriendButton').addEventListener('click', () => {
   showDialog(
     'Add a friend',
@@ -585,7 +619,6 @@ $('addFriendButton').addEventListener('click', () => {
   );
 });
 
-// Find and save friend.
 $('dialogAction').addEventListener('click', async event => {
   event.preventDefault();
 
@@ -601,65 +634,64 @@ $('dialogAction').addEventListener('click', async event => {
     return;
   }
 
-  const { data, error } = await db.rpc(
-    'find_user_by_friend_code',
-    { p_friend_code: friendCode }
-  );
+  try {
+    const { data, error } = await db.rpc(
+      'find_user_by_friend_code',
+      { p_friend_code: friendCode }
+    );
 
-  if (error) {
-    showNotice('Search failed: ' + error.message);
-    return;
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      showNotice('No user found with that friend code.');
+      return;
+    }
+
+    const friend = data[0];
+
+    if (friend.user_id === talkspaceCurrentUser.id) {
+      showNotice("You can't add yourself!");
+      return;
+    }
+
+    const ids = [
+      talkspaceCurrentUser.id,
+      friend.user_id
+    ].sort();
+
+    const { error: saveError } = await db
+      .from('friendships')
+      .upsert({
+        user1_id: ids[0],
+        user2_id: ids[1]
+      }, {
+        onConflict: 'user1_id,user2_id',
+        ignoreDuplicates: true
+      });
+
+    if (saveError) throw saveError;
+
+    window.talkspaceRecipientId = friend.user_id;
+
+    await addFriendToSidebar(friend.user_id, friend.username);
+
+    window.openTalkSpaceConversation(
+      friend.user_id,
+      friend.username
+    );
+
+    $('simpleDialog').close();
+    $('dialogInput').value = '';
+
+    showNotice('Friend added: ' + friend.username + '!');
+  } catch (error) {
+    showNotice('Could not add friend: ' + error.message);
   }
-
-  if (!data || data.length === 0) {
-    showNotice('No user found with that friend code.');
-    return;
-  }
-
-  const friend = data[0];
-
-  if (friend.user_id === talkspaceCurrentUser.id) {
-    showNotice("You can't add yourself!");
-    return;
-  }
-
-  const ids = [
-    talkspaceCurrentUser.id,
-    friend.user_id
-  ].sort();
-
-  const { error: saveError } = await db
-    .from('friendships')
-    .upsert({
-      user1_id: ids[0],
-      user2_id: ids[1]
-    }, {
-      onConflict: 'user1_id,user2_id',
-      ignoreDuplicates: true
-    });
-
-  if (saveError) {
-    showNotice('Could not save friend: ' + saveError.message);
-    return;
-  }
-
-  window.talkspaceRecipientId = friend.user_id;
-
-  await addFriendToSidebar(friend.user_id, friend.username);
-
-  window.openTalkSpaceConversation(
-    friend.user_id,
-    friend.username
-  );
-
-  $('simpleDialog').close();
-  $('dialogInput').value = '';
-
-  showNotice('Friend added: ' + friend.username + '!');
 });
-// ===============================
-// TALKAI CONNECTION + SAVED CHAT HISTORY
-// ===============================
+
+// ==========================================
+// TALKAI
+// ==========================================
 
 const talkAIButton = $('talkAIButton');
 const talkAIView = $('talkAIView');
@@ -679,8 +711,9 @@ function showTalkAI() {
     area.classList.toggle('hidden', area !== talkAIView);
   });
 
-  if (talkAIInput) talkAIInput.focus();
   loadTalkAIChats();
+
+  if (talkAIInput) talkAIInput.focus();
 }
 
 function showNormalChat() {
@@ -706,6 +739,7 @@ function addTalkAIMessage(content, type = 'received') {
   bubble.appendChild(p);
   row.appendChild(bubble);
   talkAIMessages.appendChild(row);
+
   talkAIMessages.scrollTop = talkAIMessages.scrollHeight;
 
   return row;
@@ -713,16 +747,80 @@ function addTalkAIMessage(content, type = 'received') {
 
 function showTalkAIGreeting() {
   talkAIMessages.innerHTML = '';
-  addTalkAIMessage('Hey! I am TalkAI. What would you like to talk about?');
+
+  addTalkAIMessage(
+    'Hey! I am TalkAI. What would you like to talk about?'
+  );
 }
 
 function setTalkAIMode(mode) {
   talkAIMode = mode || 'smart';
 
   talkAIView.querySelectorAll('[data-mode]').forEach(button => {
-    button.classList.toggle('active', button.dataset.mode === talkAIMode);
+    button.classList.toggle(
+      'active',
+      button.dataset.mode === talkAIMode
+    );
   });
 }
+
+// ==========================================
+// AUTOMATIC TALKAI TITLES
+// ==========================================
+
+function generateTalkAITitle(message) {
+  const text = message.toLowerCase().trim();
+
+  if (/^(hi|hello|hey|hii|heyy|yo|sup)[!.?,\s]*$/.test(text)) {
+    return 'Greeting Exchange';
+  }
+
+  if (/\b(bored|boring)\b/.test(text)) {
+    return 'Boredom';
+  }
+
+  if (/\b(joke|jokes|funny)\b/.test(text)) {
+    return 'Joke Time';
+  }
+
+  if (/\b(homework|study|school|exam)\b/.test(text)) {
+    return 'Study Session';
+  }
+
+  if (/\b(roblox|gaming|game)\b/.test(text)) {
+    return 'Gaming Chat';
+  }
+
+  if (/\b(sad|upset|unhappy)\b/.test(text)) {
+    return 'Feeling Down';
+  }
+
+  if (/\b(happy|excited)\b/.test(text)) {
+    return 'Good Vibes';
+  }
+
+  if (/\b(code|coding|javascript|html|css)\b/.test(text)) {
+    return 'Coding Help';
+  }
+
+  if (/\b(weather|rain|sunny|forecast)\b/.test(text)) {
+    return 'Weather Chat';
+  }
+
+  if (/\b(football|soccer|ronaldo|messi)\b/.test(text)) {
+    return 'Football Chat';
+  }
+
+  const words = message.trim().split(/\s+/).slice(0, 5);
+
+  return words.join(' ')
+    .replace(/\b\w/g, letter => letter.toUpperCase())
+    .slice(0, 38);
+}
+
+// ==========================================
+// TALKAI SAVED CONVERSATIONS
+// ==========================================
 
 function renderTalkAIChatList(chats = []) {
   if (!talkAIChatList) return;
@@ -739,13 +837,22 @@ function renderTalkAIChatList(chats = []) {
 
   chats.forEach(chat => {
     const button = document.createElement('button');
+
     button.type = 'button';
     button.className = 'talkai-chat-item';
-    button.classList.toggle('active', chat.id === talkAIActiveChatId);
+
+    button.classList.toggle(
+      'active',
+      chat.id === talkAIActiveChatId
+    );
+
     button.textContent = chat.title || 'New chat';
     button.title = chat.title || 'New chat';
 
-    button.addEventListener('click', () => openTalkAIChat(chat.id));
+    button.addEventListener('click', () => {
+      openTalkAIChat(chat.id);
+    });
+
     talkAIChatList.appendChild(button);
   });
 }
@@ -756,7 +863,9 @@ async function loadTalkAIChats(user = null) {
   try {
     if (!user) {
       const { data, error } = await db.auth.getUser();
+
       if (error) throw error;
+
       user = data.user;
     }
 
@@ -779,7 +888,10 @@ async function loadTalkAIChats(user = null) {
   } catch (error) {
     console.error('Could not load TalkAI chats:', error);
     renderTalkAIChatList([]);
-    showNotice('Could not load TalkAI history: ' + error.message);
+
+    showNotice(
+      'Could not load TalkAI history: ' + error.message
+    );
   }
 }
 
@@ -803,7 +915,10 @@ async function openTalkAIChat(chatId) {
   }
 
   talkAIActiveChatId = data.id;
-  talkAIHistory = Array.isArray(data.messages) ? data.messages : [];
+  talkAIHistory = Array.isArray(data.messages)
+    ? data.messages
+    : [];
+
   setTalkAIMode(data.mode || 'smart');
 
   talkAIMessages.innerHTML = '';
@@ -826,16 +941,23 @@ async function openTalkAIChat(chatId) {
 async function saveTalkAIConversation() {
   if (!talkAIUserId) {
     const { data, error } = await db.auth.getUser();
+
     if (error) throw error;
-    if (!data.user) throw new Error('Please log in to save TalkAI chats.');
+
+    if (!data.user) {
+      throw new Error('Please log in to save TalkAI chats.');
+    }
+
     talkAIUserId = data.user.id;
   }
 
-  const firstUserMessage = talkAIHistory.find(message => message.role === 'user');
+  const firstUserMessage = talkAIHistory.find(
+    message => message.role === 'user'
+  );
+
   const title = firstUserMessage
-    ? firstUserMessage.content.trim().slice(0, 38) +
-      (firstUserMessage.content.trim().length > 38 ? '…' : '')
-    : 'New chat';
+    ? generateTalkAITitle(firstUserMessage.content)
+    : 'New Chat';
 
   const values = {
     user_id: talkAIUserId,
@@ -861,11 +983,16 @@ async function saveTalkAIConversation() {
       .single();
 
     if (error) throw error;
+
     talkAIActiveChatId = data.id;
   }
 
   await loadTalkAIChats();
 }
+
+// ==========================================
+// TALKAI BUTTONS
+// ==========================================
 
 talkAIButton.addEventListener('click', showTalkAI);
 
@@ -873,17 +1000,19 @@ talkAIView.querySelectorAll('[data-mode]').forEach(button => {
   button.addEventListener('click', async () => {
     setTalkAIMode(button.dataset.mode);
 
-    if (talkAIActiveChatId && talkAIUserId) {
-      const { error } = await db
-        .from('talkai_chats')
-        .update({
-          mode: talkAIMode,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', talkAIActiveChatId)
-        .eq('user_id', talkAIUserId);
+    if (!talkAIActiveChatId || !talkAIUserId) return;
 
-      if (error) console.error('Could not save TalkAI mode:', error);
+    const { error } = await db
+      .from('talkai_chats')
+      .update({
+        mode: talkAIMode,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', talkAIActiveChatId)
+      .eq('user_id', talkAIUserId);
+
+    if (error) {
+      console.error('Could not save TalkAI mode:', error);
     }
   });
 });
@@ -891,15 +1020,23 @@ talkAIView.querySelectorAll('[data-mode]').forEach(button => {
 talkAINewChat.addEventListener('click', () => {
   talkAIActiveChatId = null;
   talkAIHistory = [];
+
+  setTalkAIMode('smart');
   showTalkAIGreeting();
   loadTalkAIChats();
+
   talkAIInput.focus();
 });
+
+// ==========================================
+// TALKAI SEND MESSAGE
+// ==========================================
 
 talkAIForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const message = talkAIInput.value.trim();
+
   if (!message) return;
 
   if (!db) {
@@ -909,19 +1046,25 @@ talkAIForm.addEventListener('submit', async event => {
 
   talkAIInput.disabled = true;
 
-  const sendButton = talkAIForm.querySelector('button[type="submit"]');
+  const sendButton = talkAIForm.querySelector(
+    'button[type="submit"]'
+  );
+
   if (sendButton) sendButton.disabled = true;
 
   addTalkAIMessage(message, 'sent');
   talkAIInput.value = '';
 
-  const loadingMessage = addTalkAIMessage('TalkAI is thinking...');
+  const loadingMessage = addTalkAIMessage(
+    'TalkAI is thinking...'
+  );
 
   try {
     const { data: sessionData, error: sessionError } =
       await db.auth.getSession();
 
     if (sessionError) throw sessionError;
+
     if (!sessionData.session) {
       throw new Error('Please log in to use TalkAI.');
     }
@@ -962,10 +1105,12 @@ talkAIForm.addEventListener('submit', async event => {
     try {
       await saveTalkAIConversation();
     } catch (saveError) {
-      console.error('TalkAI reply could not be saved:', saveError);
-      showNotice('TalkAI replied, but saving failed: ' + saveError.message);
-    }
+      console.error('TalkAI save error:', saveError);
 
+      showNotice(
+        'TalkAI replied, but saving failed: ' + saveError.message
+      );
+    }
   } catch (error) {
     loadingMessage.remove();
 
@@ -985,15 +1130,11 @@ talkAIForm.addEventListener('submit', async event => {
 });
 
 // ==========================================
-// TALKSPACE GROUPS — COMPLETE ADD-ON
+// GROUP STYLES
 // ==========================================
 
-let talkspaceActiveGroupId = null;
-let talkspaceGroupChannel = null;
-const groupMessageIds = new Set();
-
-// Group styling
 const groupCSS = document.createElement('style');
+
 groupCSS.textContent = `
 .group-popup {
   width: min(92%, 440px);
@@ -1021,19 +1162,23 @@ groupCSS.textContent = `
   height: 18px;
   accent-color: #a855ff;
 }
-.group-settings {
-  padding: 14px 20px;
-  background: #0e0c14;
-  border-bottom: 1px solid #39264f;
-  max-height: 210px;
+.group-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 260px;
   overflow-y: auto;
+  margin: 12px 0;
 }
-.group-settings h3 {
-  margin: 5px 0 10px;
-  font-size: 14px;
+.group-detail-member {
+  padding: 11px;
+  border: 1px solid #493064;
+  background: #17101f;
   color: white;
+  border-radius: 10px;
 }
-.group-settings button {
+.group-settings button,
+.group-popup button {
   padding: 9px 13px;
   margin: 4px;
   color: white;
@@ -1041,10 +1186,12 @@ groupCSS.textContent = `
   border: 1px solid #8b3dff;
   border-radius: 9px;
 }
-.group-settings button:hover {
+.group-settings button:hover,
+.group-popup button:hover {
   background: #492477;
 }
-.group-settings .delete-group {
+.group-settings .delete-group,
+.group-popup .delete-group {
   color: #ff7890;
   border-color: #ff4566;
 }
@@ -1062,19 +1209,29 @@ groupCSS.textContent = `
   border-radius: 20px;
   font-size: 12px;
 }
+#activeTitle[data-group-clickable="true"] {
+  cursor: pointer;
+}
+#activeTitle[data-group-clickable="true"]:hover {
+  color: #bd8aff;
+}
+#activeAvatar.group-profile-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #35145f, #8b45e8);
+  border: 2px solid #9b5cff;
+  font-size: 23px;
+}
 `;
+
 document.head.appendChild(groupCSS);
 
-// Remove the old placeholder button action.
-const oldGroupButton = $('newGroupButton');
+// ==========================================
+// GROUP POPUP
+// ==========================================
 
-if (oldGroupButton) {
-  const newGroupButton = oldGroupButton.cloneNode(true);
-  oldGroupButton.replaceWith(newGroupButton);
-  newGroupButton.addEventListener('click', openCreateGroup);
-}
-
-// Popup helper
 function makeGroupPopup(title, description) {
   document.getElementById('talkspaceGroupPopup')?.remove();
 
@@ -1090,6 +1247,7 @@ function makeGroupPopup(title, description) {
   close.type = 'button';
   close.className = 'dialog-close';
   close.textContent = '×';
+
   close.onclick = () => {
     popup.close();
     popup.remove();
@@ -1106,13 +1264,17 @@ function makeGroupPopup(title, description) {
 
   form.append(close, heading, descriptionText, content);
   popup.appendChild(form);
+
   document.body.appendChild(popup);
   popup.showModal();
 
   return { popup, content };
 }
 
-// Get friends from the sidebar
+// ==========================================
+// GET FRIENDS FOR GROUPS
+// ==========================================
+
 function getTalkSpaceGroupFriends() {
   return [...document.querySelectorAll('.chat-item[data-user-id]')]
     .map(item => ({
@@ -1121,7 +1283,10 @@ function getTalkSpaceGroupFriends() {
     }));
 }
 
-// Create a group
+// ==========================================
+// CREATE GROUP
+// ==========================================
+
 async function openCreateGroup() {
   if (!talkspaceCurrentUser) {
     showNotice('Please log in first.');
@@ -1158,7 +1323,8 @@ async function openCreateGroup() {
   });
 
   if (!options.children.length) {
-    options.textContent = 'No friends yet. You can create a group alone.';
+    options.textContent =
+      'No friends yet. You can create a group alone.';
   }
 
   const createButton = document.createElement('button');
@@ -1166,7 +1332,12 @@ async function openCreateGroup() {
   createButton.className = 'primary';
   createButton.textContent = 'Create Group';
 
-  content.append(nameInput, friendHeading, options, createButton);
+  content.append(
+    nameInput,
+    friendHeading,
+    options,
+    createButton
+  );
 
   createButton.onclick = async () => {
     const name = nameInput.value.trim();
@@ -1194,29 +1365,70 @@ async function openCreateGroup() {
 
       if (error) throw error;
 
+      const groupId = Array.isArray(data)
+        ? data[0]?.id || data[0]
+        : data?.id || data;
+
+      if (!groupId) {
+        throw new Error('The group was created, but no group ID was returned.');
+      }
+
       popup.close();
       popup.remove();
 
       await loadTalkSpaceGroups();
-      await openTalkSpaceGroup(data, name);
+      await openTalkSpaceGroup(groupId, name);
 
       showNotice('Your group has been created!');
-
     } catch (error) {
       showNotice('Group error: ' + error.message);
+
       createButton.disabled = false;
       createButton.textContent = 'Create Group';
     }
   };
 }
 
-// Load groups
+const oldGroupButton = $('newGroupButton');
+
+if (oldGroupButton) {
+  const newButton = oldGroupButton.cloneNode(true);
+  oldGroupButton.replaceWith(newButton);
+
+  newButton.addEventListener('click', openCreateGroup);
+}
+
+// ==========================================
+// LOAD ONLY THE USER'S GROUPS
+// ==========================================
+
 async function loadTalkSpaceGroups() {
   if (!talkspaceCurrentUser) return;
+
+  const { data: memberships, error: membershipError } = await db
+    .from('group_members')
+    .select('group_id')
+    .eq('user_id', talkspaceCurrentUser.id);
+
+  if (membershipError) {
+    console.error('Group membership loading error:', membershipError);
+    return;
+  }
+
+  const groupIds = (memberships || []).map(
+    membership => membership.group_id
+  );
+
+  document.querySelectorAll('[data-group-id]').forEach(item => {
+    item.remove();
+  });
+
+  if (!groupIds.length) return;
 
   const { data, error } = await db
     .from('groups')
     .select('id,name')
+    .in('id', groupIds)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -1224,19 +1436,24 @@ async function loadTalkSpaceGroups() {
     return;
   }
 
-  document.querySelectorAll('[data-group-id]').forEach(item => {
-    item.remove();
-  });
-
-  data.forEach(addTalkSpaceGroupToSidebar);
+  (data || []).forEach(addTalkSpaceGroupToSidebar);
 }
 
-// Add group to sidebar
+// ==========================================
+// GROUP SIDEBAR
+// ==========================================
+
 function addTalkSpaceGroupToSidebar(group) {
   const list = document.querySelector('.chat-list');
+
   if (!list) return;
 
+  if (list.querySelector(`[data-group-id="${group.id}"]`)) {
+    return;
+  }
+
   const item = document.createElement('button');
+  item.type = 'button';
   item.className = 'chat-item';
   item.dataset.groupId = group.id;
 
@@ -1245,10 +1462,11 @@ function addTalkSpaceGroupToSidebar(group) {
   avatar.textContent = 'G';
 
   const details = document.createElement('span');
-  const name = document.createElement('b');
-  const preview = document.createElement('small');
 
+  const name = document.createElement('b');
   name.textContent = group.name;
+
+  const preview = document.createElement('small');
   preview.textContent = 'Group conversation';
 
   details.append(name, preview);
@@ -1260,15 +1478,50 @@ function addTalkSpaceGroupToSidebar(group) {
     });
 
     item.classList.add('active');
+
     openTalkSpaceGroup(group.id, group.name);
   };
 
   list.appendChild(item);
 }
 
-// Display a group message
+// ==========================================
+// GROUP REALTIME
+// ==========================================
+
+function initializeTalkSpaceGroupRealtime() {
+  if (!talkspaceCurrentUser) return;
+
+  if (talkspaceGroupChannel) {
+    db.removeChannel(talkspaceGroupChannel);
+    talkspaceGroupChannel = null;
+  }
+
+  talkspaceGroupChannel = db
+    .channel('talkspace-groups-' + talkspaceCurrentUser.id)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'group_messages'
+      },
+      payload => {
+        if (payload.new.group_id === talkspaceActiveGroupId) {
+          displayTalkSpaceGroupMessage(payload.new);
+        }
+      }
+    )
+    .subscribe();
+}
+
+// ==========================================
+// DISPLAY GROUP MESSAGE
+// ==========================================
+
 function displayTalkSpaceGroupMessage(message) {
   if (groupMessageIds.has(message.id)) return;
+
   groupMessageIds.add(message.id);
 
   const row = document.createElement('div');
@@ -1291,7 +1544,10 @@ function displayTalkSpaceGroupMessage(message) {
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 
-// Open a group
+// ==========================================
+// OPEN GROUP
+// ==========================================
+
 async function openTalkSpaceGroup(groupId, groupName) {
   talkspaceActiveGroupId = groupId;
   talkspaceActiveRecipient = null;
@@ -1302,47 +1558,20 @@ async function openTalkSpaceGroup(groupId, groupName) {
   $('normalConversationContent').classList.remove('hidden');
 
   $('activeTitle').textContent = groupName;
-  $('activeAvatar').textContent = 'G';
-  $('activeSubtitle').textContent = 'TalkSpace group';
+  $('activeTitle').dataset.groupClickable = 'true';
+  $('activeTitle').title = 'Click to view group details';
+
+  $('activeTitle').onclick = () => {
+    showTalkSpaceGroupDetails(groupId);
+  };
+
+  $('activeAvatar').textContent = '👥';
+  $('activeAvatar').classList.add('group-profile-picture');
+
+  $('activeSubtitle').textContent = 'Group conversation';
 
   $('messages').innerHTML = '';
   groupMessageIds.clear();
-
-  document.getElementById('groupSettingsPanel')?.remove();
-
-  const header = document.querySelector(
-    '#normalConversationContent .chat-header'
-  );
-
-  const panel = document.createElement('section');
-  panel.id = 'groupSettingsPanel';
-  panel.className = 'group-settings';
-
-  panel.innerHTML = `
-    <h3 id="groupSettingsTitle"></h3>
-    <button id="groupRenameButton">✎ Edit name</button>
-    <button id="groupAddFriendsButton">＋ Add Friends</button>
-    <h3>Members</h3>
-    <div class="group-members" id="groupMemberList"></div>
-    <button class="delete-group" id="groupDeleteButton">
-      Delete Group
-    </button>
-  `;
-
-  header.after(panel);
-
-  $('groupSettingsTitle').textContent = groupName;
-
-  $('groupRenameButton').onclick =
-    () => renameTalkSpaceGroup(groupId);
-
-  $('groupAddFriendsButton').onclick =
-    () => addTalkSpaceGroupFriends(groupId);
-
-  $('groupDeleteButton').onclick =
-    () => deleteTalkSpaceGroup(groupId);
-
-  await loadTalkSpaceGroupMembers(groupId);
 
   const { data, error } = await db
     .from('group_messages')
@@ -1351,327 +1580,18 @@ async function openTalkSpaceGroup(groupId, groupName) {
     .order('created_at', { ascending: true });
 
   if (error) {
-    showNotice('Could not load messages: ' + error.message);
+    showNotice('Could not load group messages: ' + error.message);
     return;
   }
+
+  if (talkspaceActiveGroupId !== groupId) return;
 
   data.forEach(displayTalkSpaceGroupMessage);
 }
-// Load group members
-async function loadTalkSpaceGroupMembers(groupId) {
-  const list = $('groupMemberList');
-  if (!list) return;
 
-  list.textContent = 'Loading members...';
-
-  const { data, error } = await db
-    .from('group_members')
-    .select('user_id,role')
-    .eq('group_id', groupId);
-
-  if (error) {
-    list.textContent = 'Could not load members.';
-    return;
-  }
-
-  list.innerHTML = '';
-
-  data.forEach(async member => {
-    const { data: profile } = await db
-      .from('profiles')
-      .select('username')
-      .eq('id', member.user_id)
-      .single();
-
-    const tag = document.createElement('span');
-    tag.className = 'group-member';
-
-    tag.textContent =
-      (profile?.username || 'Member') +
-      (member.role === 'owner' ? ' · Owner' : '');
-
-    list.appendChild(tag);
-  });
-
-  const owner = data.some(member =>
-    member.user_id === talkspaceCurrentUser.id &&
-    member.role === 'owner'
-  );
-
-  $('groupRenameButton').hidden = !owner;
-  $('groupAddFriendsButton').hidden = !owner;
-  $('groupDeleteButton').hidden = !owner;
-}
-
-// Add friends to group
-async function addTalkSpaceGroupFriends(groupId) {
-  const { data: existing, error: existingError } = await db
-    .from('group_members')
-    .select('user_id')
-    .eq('group_id', groupId);
-
-  if (existingError) {
-    showNotice(existingError.message);
-    return;
-  }
-
-  const existingIds = new Set(existing.map(member => member.user_id));
-
-  const available = getTalkSpaceGroupFriends()
-    .filter(friend => !existingIds.has(friend.id));
-
-  const { popup, content } = makeGroupPopup(
-    'Add Friends',
-    'Choose friends to invite to this group.'
-  );
-
-  const options = document.createElement('div');
-  options.className = 'group-options';
-
-  available.forEach(friend => {
-    const label = document.createElement('label');
-    const checkbox = document.createElement('input');
-    const name = document.createElement('span');
-
-    checkbox.type = 'checkbox';
-    checkbox.value = friend.id;
-    name.textContent = friend.name;
-
-    label.append(checkbox, name);
-    options.appendChild(label);
-  });
-
-  if (!available.length) {
-    options.textContent = 'All your friends are already members.';
-  }
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'primary';
-  button.textContent = 'Add Selected Friends';
-
-  content.append(options, button);
-
-  button.onclick = async () => {
-    const ids = [...options.querySelectorAll('input:checked')]
-      .map(input => input.value);
-
-    if (!ids.length) {
-      showNotice('Select at least one friend.');
-      return;
-    }
-
-    button.disabled = true;
-
-    const { error } = await db.rpc(
-      'add_talkspace_group_members',
-      {
-        p_group_id: groupId,
-        p_member_ids: ids
-      }
-    );
-
-    if (error) {
-      showNotice('Could not add friends: ' + error.message);
-      button.disabled = false;
-      return;
-    }
-
-    popup.close();
-    popup.remove();
-
-    await loadTalkSpaceGroupMembers(groupId);
-    showNotice('Friends added!');
-  };
-}
-
-// Rename group
-async function renameTalkSpaceGroup(groupId) {
-  const current = $('activeTitle').textContent;
-  const name = prompt('Enter the new group name:', current);
-
-  if (name === null) return;
-
-  if (!name.trim()) {
-    showNotice('Group name cannot be empty.');
-    return;
-  }
-
-  const { error } = await db.rpc(
-    'rename_talkspace_group',
-    {
-      p_group_id: groupId,
-      p_name: name.trim()
-    }
-  );
-
-  if (error) {
-    showNotice('Rename failed: ' + error.message);
-    return;
-  }
-
-  $('activeTitle').textContent = name.trim();
-  $('groupSettingsTitle').textContent = name.trim();
-
-  const item = document.querySelector(
-    `[data-group-id="${groupId}"]`
-  );
-
-  if (item) item.querySelector('b').textContent = name.trim();
-
-  showNotice('Group name changed!');
-}
-
-// Delete group
-async function deleteTalkSpaceGroup(groupId) {
-  if (!confirm(
-    'Delete this group permanently? This cannot be undone.'
-  )) return;
-
-  const { error } = await db.rpc(
-    'delete_talkspace_group',
-    { p_group_id: groupId }
-  );
-
-  if (error) {
-    showNotice('Delete failed: ' + error.message);
-    return;
-  }
-
-  document.querySelector(
-    `[data-group-id="${groupId}"]`
-  )?.remove();
-
-  talkspaceActiveGroupId = null;
-
-  $('groupSettingsPanel')?.remove();
-  $('normalConversationContent').classList.add('hidden');
-  $('welcomeScreen').classList.remove('hidden');
-  $('messages').innerHTML = '';
-
-  showNotice('Group deleted.');
-}
-
-// Intercept the existing send button ONLY for group chats.
-// Private messages continue using their original code.
-$('messageForm').addEventListener('submit', async event => {
-  if (!talkspaceActiveGroupId) return;
-
-  event.preventDefault();
-  event.stopImmediatePropagation();
-
-  const input = $('messageInput');
-  const content = input.value.trim();
-
-  if (!content) return;
-
-  input.disabled = true;
-
-  try {
-    const { data, error } = await db
-      .from('group_messages')
-      .insert({
-        group_id: talkspaceActiveGroupId,
-        sender_id: talkspaceCurrentUser.id,
-        content
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    displayTalkSpaceGroupMessage(data);
-    input.value = '';
-
-  } catch (error) {
-    showNotice('Group message failed: ' + error.message);
-  } finally {
-    input.disabled = false;
-    input.focus();
-  }
-}, true);
-
-// Return to private chats without changing their original code.
-const originalPrivateChat = window.openTalkSpaceConversation;
-
-window.openTalkSpaceConversation = async function(userId, username) {
-  talkspaceActiveGroupId = null;
-  $('groupSettingsPanel')?.remove();
-
-  return originalPrivateChat(userId, username);
-};
-
-// Load groups whenever the existing messaging system initializes.
-const originalMessagingInit = initializeTalkSpaceMessaging;
-
-initializeTalkSpaceMessaging = async function(user = null) {
-  await originalMessagingInit(user);
-
-  if (!talkspaceCurrentUser) return;
-
-  await loadTalkSpaceGroups();
-
-  if (talkspaceGroupChannel) {
-    await db.removeChannel(talkspaceGroupChannel);
-  }
-
-  talkspaceGroupChannel = db
-    .channel('talkspace-groups-' + talkspaceCurrentUser.id)
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'group_messages'
-      },
-      payload => {
-        if (payload.new.group_id === talkspaceActiveGroupId) {
-          displayTalkSpaceGroupMessage(payload.new);
-        }
-      }
-    )
-    .subscribe();
-};
-
-/* TALKSPACE GROUP DETAILS REDESIGN */
-
-const groupHeaderStyle = document.createElement('style');
-groupHeaderStyle.textContent = `
-#activeTitle[data-group-clickable="true"] {
-  cursor: pointer;
-}
-#activeTitle[data-group-clickable="true"]:hover {
-  color: #bd8aff;
-}
-#activeAvatar.group-profile-picture {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #35145f, #8b45e8);
-  border: 2px solid #9b5cff;
-  font-size: 23px;
-}
-#groupPopupContent .group-details-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  max-height: 260px;
-  overflow-y: auto;
-  margin: 12px 0;
-}
-#groupPopupContent .group-detail-member {
-  padding: 11px;
-  border: 1px solid #493064;
-  background: #17101f;
-  color: white;
-  border-radius: 10px;
-}
-#groupPopupContent button {
-  margin: 5px 4px;
-}
-`;
-document.head.appendChild(groupHeaderStyle);
+// ==========================================
+// GROUP DETAILS POPUP
+// ==========================================
 
 async function showTalkSpaceGroupDetails(groupId) {
   const { popup, content } = makeGroupPopup(
@@ -1682,6 +1602,7 @@ async function showTalkSpaceGroupDetails(groupId) {
   const list = document.createElement('div');
   list.className = 'group-details-list';
   list.textContent = 'Loading members...';
+
   content.appendChild(list);
 
   const { data, error } = await db
@@ -1710,6 +1631,7 @@ async function showTalkSpaceGroupDetails(groupId) {
 
     const person = document.createElement('div');
     person.className = 'group-detail-member';
+
     person.textContent =
       '👤  ' + (profile?.username || 'Member') +
       (member.role === 'owner' ? ' · Owner' : '');
@@ -1720,6 +1642,7 @@ async function showTalkSpaceGroupDetails(groupId) {
   const addButton = document.createElement('button');
   addButton.textContent = '＋ Add Friends';
   addButton.hidden = !owner;
+
   addButton.onclick = () => {
     popup.close();
     popup.remove();
@@ -1730,63 +1653,227 @@ async function showTalkSpaceGroupDetails(groupId) {
   deleteButton.textContent = 'Delete Group';
   deleteButton.className = 'delete-group';
   deleteButton.hidden = !owner;
+
   deleteButton.onclick = () => {
     popup.close();
     popup.remove();
     deleteTalkSpaceGroup(groupId);
   };
 
-  content.append(addButton, deleteButton);
+  const renameButton = document.createElement('button');
+  renameButton.textContent = '✎ Edit name';
+  renameButton.hidden = !owner;
+
+  renameButton.onclick = () => {
+    popup.close();
+    popup.remove();
+    renameTalkSpaceGroup(groupId);
+  };
+
+  content.append(
+    renameButton,
+    addButton,
+    deleteButton
+  );
 }
 
-// Replace the group-opening layout
-async function openTalkSpaceGroup(groupId, groupName) {
-  talkspaceActiveGroupId = groupId;
-  talkspaceActiveRecipient = null;
+// ==========================================
+// ADD FRIENDS TO GROUP
+// ==========================================
 
-  showNormalChat();
+async function addTalkSpaceGroupFriends(groupId) {
+  const { data: existing, error: existingError } = await db
+    .from('group_members')
+    .select('user_id')
+    .eq('group_id', groupId);
 
-  $('welcomeScreen').classList.add('hidden');
-  $('normalConversationContent').classList.remove('hidden');
-
-  $('activeTitle').textContent = groupName;
-  $('activeTitle').dataset.groupClickable = 'true';
-  $('activeTitle').title = 'Click to view group details';
-  $('activeTitle').onclick = () => showTalkSpaceGroupDetails(groupId);
-
-  $('activeAvatar').textContent = '👥';
-  $('activeAvatar').classList.add('group-profile-picture');
-  $('activeSubtitle').textContent = 'Group conversation';
-
-  $('groupSettingsPanel')?.remove();
-
-  $('messages').innerHTML = '';
-  groupMessageIds.clear();
-
-  const { data, error } = await db
-    .from('group_messages')
-    .select('*')
-    .eq('group_id', groupId)
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    showNotice('Could not load messages: ' + error.message);
+  if (existingError) {
+    showNotice(existingError.message);
     return;
   }
 
-  data.forEach(displayTalkSpaceGroupMessage);
+  const existingIds = new Set(
+    (existing || []).map(member => member.user_id)
+  );
+
+  const available = getTalkSpaceGroupFriends()
+    .filter(friend => !existingIds.has(friend.id));
+
+  const { popup, content } = makeGroupPopup(
+    'Add Friends',
+    'Choose friends to invite to this group.'
+  );
+
+  const options = document.createElement('div');
+  options.className = 'group-options';
+
+  available.forEach(friend => {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const name = document.createElement('span');
+
+    checkbox.type = 'checkbox';
+    checkbox.value = friend.id;
+    name.textContent = friend.name;
+
+    label.append(checkbox, name);
+    options.appendChild(label);
+  });
+
+  if (!available.length) {
+    options.textContent =
+      'All your friends are already members.';
+  }
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Add Selected Friends';
+
+  content.append(options, button);
+
+  button.onclick = async () => {
+    const ids = [
+      ...options.querySelectorAll('input:checked')
+    ].map(input => input.value);
+
+    if (!ids.length) {
+      showNotice('Select at least one friend.');
+      return;
+    }
+
+    button.disabled = true;
+
+    try {
+      const { error } = await db.rpc(
+        'add_talkspace_group_members',
+        {
+          p_group_id: groupId,
+          p_member_ids: ids
+        }
+      );
+
+      if (error) throw error;
+
+      popup.close();
+      popup.remove();
+
+      showNotice('Friends added!');
+    } catch (error) {
+      showNotice('Could not add friends: ' + error.message);
+      button.disabled = false;
+    }
+  };
 }
 
-// Remove group click behavior when opening a private chat
-const previousGroupDetailsPrivateOpen =
-  window.openTalkSpaceConversation;
+// ==========================================
+// RENAME GROUP
+// ==========================================
 
-window.openTalkSpaceConversation = async function(userId, username) {
-  $('activeTitle').onclick = null;
-  $('activeTitle').removeAttribute('data-group-clickable');
-  $('activeTitle').removeAttribute('title');
-  $('activeAvatar').classList.remove('group-profile-picture');
-  $('groupSettingsPanel')?.remove();
+async function renameTalkSpaceGroup(groupId) {
+  const current = $('activeTitle').textContent;
+  const name = prompt('Enter the new group name:', current);
 
-  return previousGroupDetailsPrivateOpen(userId, username);
-};
+  if (name === null) return;
+
+  if (!name.trim()) {
+    showNotice('Group name cannot be empty.');
+    return;
+  }
+
+  const { error } = await db.rpc(
+    'rename_talkspace_group',
+    {
+      p_group_id: groupId,
+      p_name: name.trim()
+    }
+  );
+
+  if (error) {
+    showNotice('Rename failed: ' + error.message);
+    return;
+  }
+
+  $('activeTitle').textContent = name.trim();
+
+  const item = document.querySelector(
+    `[data-group-id="${groupId}"]`
+  );
+
+  if (item) {
+    item.querySelector('b').textContent = name.trim();
+  }
+
+  showNotice('Group name changed!');
+}
+
+// ==========================================
+// DELETE GROUP
+// ==========================================
+
+async function deleteTalkSpaceGroup(groupId) {
+  if (!confirm(
+    'Delete this group permanently? This cannot be undone.'
+  )) return;
+
+  const { error } = await db.rpc(
+    'delete_talkspace_group',
+    { p_group_id: groupId }
+  );
+
+  if (error) {
+    showNotice('Delete failed: ' + error.message);
+    return;
+  }
+
+  document.querySelector(
+    `[data-group-id="${groupId}"]`
+  )?.remove();
+
+  talkspaceActiveGroupId = null;
+
+  $('messages').innerHTML = '';
+  $('welcomeScreen').classList.remove('hidden');
+  $('normalConversationContent').classList.add('hidden');
+
+  showNotice('Group deleted.');
+}
+
+// ==========================================
+// SEND GROUP MESSAGE
+// ==========================================
+
+$('messageForm').addEventListener('submit', async event => {
+  if (!talkspaceActiveGroupId) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  const input = $('messageInput');
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  input.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from('group_messages')
+      .insert({
+        group_id: talkspaceActiveGroupId,
+        sender_id: talkspaceCurrentUser.id,
+        content
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    displayTalkSpaceGroupMessage(data);
+    input.value = '';
+  } catch (error) {
+    showNotice('Group message failed: ' + error.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}, true);
