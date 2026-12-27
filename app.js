@@ -803,8 +803,10 @@ function renderTalkAIChatList(chats = []) {
   }
 
   chats.forEach(chat => {
-    const button = document.createElement('button');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'talkai-chat-wrapper';
 
+    const button = document.createElement('button');
     button.type = 'button';
     button.className = 'talkai-chat-item';
 
@@ -820,7 +822,67 @@ function renderTalkAIChatList(chats = []) {
       openTalkAIChat(chat.id);
     });
 
-    talkAIChatList.appendChild(button);
+    const menuButton = document.createElement('button');
+    menuButton.type = 'button';
+    menuButton.className = 'talkai-chat-menu';
+    menuButton.textContent = '⋮';
+    menuButton.title = 'Chat options';
+
+    const menu = document.createElement('div');
+    menu.className = 'talkai-chat-dropdown';
+    menu.hidden = true;
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'Delete chat';
+
+    menuButton.addEventListener('click', event => {
+      event.stopPropagation();
+
+      document.querySelectorAll('.talkai-chat-dropdown').forEach(otherMenu => {
+        if (otherMenu !== menu) otherMenu.hidden = true;
+      });
+
+      menu.hidden = !menu.hidden;
+    });
+
+    deleteButton.addEventListener('click', async event => {
+      event.stopPropagation();
+
+      const confirmed = confirm(
+        `Delete "${chat.title || 'New chat'}"? This cannot be undone.`
+      );
+
+      if (!confirmed) return;
+
+      try {
+        const { error } = await db
+          .from('talkai_chats')
+          .delete()
+          .eq('id', chat.id)
+          .eq('user_id', talkAIUserId);
+
+        if (error) throw error;
+
+        if (talkAIActiveChatId === chat.id) {
+          talkAIActiveChatId = null;
+          talkAIHistory = [];
+          talkAIMessages.innerHTML = '';
+          showTalkAIGreeting();
+        }
+
+        await loadTalkAIChats();
+      } catch (error) {
+        showNotice('Could not delete chat: ' + error.message);
+      }
+    });
+
+    menu.appendChild(deleteButton);
+    wrapper.appendChild(button);
+    wrapper.appendChild(menuButton);
+    wrapper.appendChild(menu);
+
+    talkAIChatList.appendChild(wrapper);
   });
 }
 
