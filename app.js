@@ -775,49 +775,16 @@ function generateTalkAITitle(message) {
     return 'Greeting Exchange';
   }
 
-  if (/\b(bored|boring)\b/.test(text)) {
-    return 'Boredom';
-  }
+  if (/\b(bored|boring)\b/.test(text)) return 'Boredom';
+  if (/\b(joke|jokes|funny)\b/.test(text)) return 'Joke Time';
+  if (/\b(homework|study|school|exam)\b/.test(text)) return 'Study Session';
+  if (/\b(roblox|gaming|game)\b/.test(text)) return 'Gaming Chat';
+  if (/\b(code|coding|javascript|html|css)\b/.test(text)) return 'Coding Help';
 
-  if (/\b(joke|jokes|funny)\b/.test(text)) {
-    return 'Joke Time';
-  }
-
-  if (/\b(homework|study|school|exam)\b/.test(text)) {
-    return 'Study Session';
-  }
-
-  if (/\b(roblox|gaming|game)\b/.test(text)) {
-    return 'Gaming Chat';
-  }
-
-  if (/\b(sad|upset|unhappy)\b/.test(text)) {
-    return 'Feeling Down';
-  }
-
-  if (/\b(happy|excited)\b/.test(text)) {
-    return 'Good Vibes';
-  }
-
-  if (/\b(code|coding|javascript|html|css)\b/.test(text)) {
-    return 'Coding Help';
-  }
-
-  if (/\b(weather|rain|sunny|forecast)\b/.test(text)) {
-    return 'Weather Chat';
-  }
-
-  if (/\b(football|soccer|ronaldo|messi)\b/.test(text)) {
-    return 'Football Chat';
-  }
-
-  const words = message.trim().split(/\s+/).slice(0, 5);
-
-  return words.join(' ')
+  return message.trim().split(/\s+/).slice(0, 5).join(' ')
     .replace(/\b\w/g, letter => letter.toUpperCase())
     .slice(0, 38);
 }
-
 // ==========================================
 // TALKAI SAVED CONVERSATIONS
 // ==========================================
