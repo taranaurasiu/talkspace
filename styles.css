@@ -1001,9 +1001,13 @@ body {
 }
 
 .welcome-mark {
-  color: #fff;
-  text-shadow: 0 0 12px #ff6a91, 0 0 28px #ff3158, 0 0 40px #9d4bff;
-  letter-spacing: -5px;
+  display: block;
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  margin: 0 auto 24px;
+  border-radius: 24px;
+  box-shadow: 0 0 30px #8c36b855;
 }
 
 #welcomeScreen {
