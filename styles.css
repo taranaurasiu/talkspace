@@ -1642,3 +1642,4 @@ dialog::backdrop { background: #030207cc; backdrop-filter: blur(7px); }
   .profile .icon-button { display: grid; width: 30px; height: 30px; margin: 0; }
   .profile .avatar { width: 42px; height: 42px; }
 }
+
