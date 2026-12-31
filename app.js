@@ -19,8 +19,9 @@ function showApp(user) {
   appView.classList.remove('hidden');
 
   $('profileName').textContent =
-    user.user_metadata?.username || 'Your profile';
+    user.user_metadata?.display_name || user.user_metadata?.username || 'Your profile';
 
+  loadProfileSettings(user);
   initializeTalkSpaceMessaging(user);
   loadTalkAIChats(user);
 }
@@ -39,6 +40,147 @@ async function saveProfile(user) {
 
   if (error) throw error;
 }
+
+
+
+// ==========================================
+// PROFILE SETTINGS
+// ==========================================
+
+let talkspaceProfileRow = null;
+
+function maskProfileEmail(email = '') {
+  const [name, domain] = String(email).split('@');
+  if (!domain) return 'Email unavailable';
+  const visible = name.slice(0, Math.min(2, name.length));
+  return `${visible}${name.length > 2 ? '•••' : '•'}@${domain}`;
+}
+
+function setSidebarAvatar(url, username = 'T') {
+  const avatar = document.querySelector('.profile .avatar');
+  if (!avatar) return;
+  avatar.textContent = '';
+  avatar.style.backgroundImage = url ? `url("${String(url).replace(/["\\]/g, '')}")` : '';
+  avatar.style.backgroundSize = 'cover';
+  avatar.style.backgroundPosition = 'center';
+  if (!url) avatar.textContent = (username || 'T').charAt(0).toUpperCase();
+}
+
+async function loadProfileSettings(user) {
+  if (!db || !user) return;
+  const { data, error } = await db.from('profiles')
+    .select('username, display_name, avatar_url, username_changed_at, display_name_changed_at')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Could not load profile:', error);
+    return;
+  }
+
+  talkspaceProfileRow = data || {};
+  const username = talkspaceProfileRow.username || user.user_metadata?.username || 'Your profile';
+  const displayName = talkspaceProfileRow.display_name || user.user_metadata?.display_name || username;
+  $('profileName').textContent = displayName;
+  const emailLine = document.getElementById('profileEmail');
+  if (emailLine) emailLine.textContent = maskProfileEmail(user.email);
+  setSidebarAvatar(talkspaceProfileRow.avatar_url, displayName);
+}
+
+function openEditProfile() {
+  if (!talkspaceCurrentUser) return showNotice('Please log in first.');
+  document.getElementById('talkspaceProfilePopup')?.remove();
+
+  const popup = document.createElement('dialog');
+  popup.id = 'talkspaceProfilePopup';
+  popup.className = 'group-popup profile-popup';
+  const card = document.createElement('form');
+  card.className = 'dialog-card profile-dialog-card';
+  card.method = 'dialog';
+
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'dialog-close'; close.textContent = '×';
+  close.onclick = () => { popup.close(); popup.remove(); };
+
+  const heading = document.createElement('h2'); heading.textContent = 'Edit profile';
+  const intro = document.createElement('p'); intro.textContent = 'Update how people see you on TalkSpace.';
+
+  const avatarPreview = document.createElement('div');
+  avatarPreview.className = 'profile-avatar-preview';
+  const avatarUrl = talkspaceProfileRow?.avatar_url || '';
+  if (avatarUrl) avatarPreview.style.backgroundImage = `url("${avatarUrl.replace(/["\\]/g, '')}")`;
+  else avatarPreview.textContent = (talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.username || 'T').charAt(0).toUpperCase();
+
+  const displayLabel = document.createElement('label'); displayLabel.textContent = 'Display name';
+  const displayInput = document.createElement('input'); displayInput.value = talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.display_name || talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || ''; displayInput.maxLength = 40; displayInput.placeholder = 'Your display name';
+  displayLabel.appendChild(displayInput);
+
+  const usernameLabel = document.createElement('label'); usernameLabel.textContent = 'Username';
+  const usernameInput = document.createElement('input'); usernameInput.value = talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || ''; usernameInput.maxLength = 24; usernameInput.placeholder = 'yourusername';
+  usernameLabel.appendChild(usernameInput);
+
+  const avatarLabel = document.createElement('label'); avatarLabel.textContent = 'Profile picture URL';
+  const avatarInput = document.createElement('input'); avatarInput.type = 'url'; avatarInput.value = avatarUrl; avatarInput.placeholder = 'https://example.com/photo.jpg';
+  avatarLabel.appendChild(avatarInput);
+  const email = document.createElement('p'); email.className = 'profile-email-line'; email.textContent = maskProfileEmail(talkspaceCurrentUser.email);
+
+  const actions = document.createElement('div'); actions.className = 'profile-dialog-actions';
+  const switchButton = document.createElement('button'); switchButton.type = 'button'; switchButton.className = 'profile-secondary-button'; switchButton.textContent = 'Switch / add account';
+  switchButton.onclick = () => { popup.close(); popup.remove(); $('logoutButton').click(); };
+  const saveButton = document.createElement('button'); saveButton.type = 'button'; saveButton.className = 'profile-save-button'; saveButton.textContent = 'Save changes';
+  actions.append(switchButton, saveButton);
+
+  const status = document.createElement('p'); status.className = 'profile-status'; status.setAttribute('role', 'status');
+  card.append(close, heading, intro, avatarPreview, displayLabel, usernameLabel, avatarLabel, email, status, actions);
+  popup.appendChild(card); document.body.appendChild(popup); popup.showModal();
+
+  saveButton.onclick = async () => {
+    const displayName = displayInput.value.trim();
+    const username = usernameInput.value.trim();
+    const picture = avatarInput.value.trim();
+    const oldUsername = talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || '';
+    const oldDisplay = talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.display_name || oldUsername;
+    const now = Date.now();
+    const usernameChangedAt = talkspaceProfileRow?.username_changed_at ? new Date(talkspaceProfileRow.username_changed_at).getTime() : 0;
+    const displayChangedAt = talkspaceProfileRow?.display_name_changed_at ? new Date(talkspaceProfileRow.display_name_changed_at).getTime() : 0;
+
+    if (!displayName || displayName.length > 40) { status.textContent = 'Display name must be 1–40 characters.'; return; }
+    if (!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) { status.textContent = 'Username must be 3–24 letters, numbers, _ or -.'; return; }
+    if (username !== oldUsername && usernameChangedAt && now - usernameChangedAt < 90 * 24 * 60 * 60 * 1000) { status.textContent = 'You can change your username once every 3 months.'; return; }
+    if (displayName !== oldDisplay && displayChangedAt && now - displayChangedAt < 7 * 24 * 60 * 60 * 1000) { status.textContent = 'You can change your display name once every 7 days.'; return; }
+    if (picture && !/^https:\/\//i.test(picture)) { status.textContent = 'Profile picture URL must start with https://'; return; }
+
+    saveButton.disabled = true; status.textContent = 'Saving…';
+    try {
+      const metadata = { ...(talkspaceCurrentUser.user_metadata || {}), username, display_name: displayName };
+      const { data: authData, error: authError } = await db.auth.updateUser({ data: metadata });
+      if (authError) throw authError;
+      const update = {
+        id: talkspaceCurrentUser.id,
+        username,
+        friend_code: talkspaceCurrentUser.user_metadata?.friend_code || '',
+        display_name: displayName,
+        avatar_url: picture || null
+      };
+      if (username !== oldUsername) update.username_changed_at = new Date().toISOString();
+      if (displayName !== oldDisplay) update.display_name_changed_at = new Date().toISOString();
+      const { data, error } = await db.from('profiles').upsert(update, { onConflict: 'id' }).select().single();
+      if (error) throw error;
+      talkspaceCurrentUser = authData.user || talkspaceCurrentUser;
+      talkspaceProfileRow = data || update;
+      $('profileName').textContent = displayName;
+      setSidebarAvatar(picture, displayName);
+      status.textContent = 'Profile updated!';
+      setTimeout(() => { popup.close(); popup.remove(); }, 650);
+    } catch (error) {
+      status.textContent = 'Could not save: ' + error.message;
+      saveButton.disabled = false;
+    }
+  };
+}
+
+document.getElementById('editProfileButton')?.addEventListener('click', openEditProfile);
+
 
 // ==========================================
 // LOGIN SESSION
