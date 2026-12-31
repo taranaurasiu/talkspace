@@ -87,6 +87,7 @@ async function loadProfileSettings(user) {
   setSidebarAvatar(talkspaceProfileRow.avatar_url, displayName);
 }
 
+
 function openEditProfile() {
   if (!talkspaceCurrentUser) return showNotice('Please log in first.');
   document.getElementById('talkspaceProfilePopup')?.remove();
@@ -94,84 +95,274 @@ function openEditProfile() {
   const popup = document.createElement('dialog');
   popup.id = 'talkspaceProfilePopup';
   popup.className = 'group-popup profile-popup';
+
   const card = document.createElement('form');
   card.className = 'dialog-card profile-dialog-card';
   card.method = 'dialog';
 
   const close = document.createElement('button');
-  close.type = 'button'; close.className = 'dialog-close'; close.textContent = '×';
+  close.type = 'button';
+  close.className = 'dialog-close';
+  close.textContent = '×';
   close.onclick = () => { popup.close(); popup.remove(); };
 
-  const heading = document.createElement('h2'); heading.textContent = 'Edit profile';
-  const intro = document.createElement('p'); intro.textContent = 'Update how people see you on TalkSpace.';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Edit profile';
+
+  const intro = document.createElement('p');
+  intro.textContent = 'Update how people see you on TalkSpace.';
 
   const avatarPreview = document.createElement('div');
   avatarPreview.className = 'profile-avatar-preview';
-  const avatarUrl = talkspaceProfileRow?.avatar_url || '';
-  if (avatarUrl) avatarPreview.style.backgroundImage = `url("${avatarUrl.replace(/["\\]/g, '')}")`;
-  else avatarPreview.textContent = (talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.username || 'T').charAt(0).toUpperCase();
 
-  const displayLabel = document.createElement('label'); displayLabel.textContent = 'Display name';
-  const displayInput = document.createElement('input'); displayInput.value = talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.display_name || talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || ''; displayInput.maxLength = 40; displayInput.placeholder = 'Your display name';
+  const avatarUrl = talkspaceProfileRow?.avatar_url || '';
+  let selectedPicture = avatarUrl;
+
+  function showAvatar(picture, name) {
+    if (picture) {
+      avatarPreview.style.backgroundImage = `url("${picture}")`;
+      avatarPreview.textContent = '';
+    } else {
+      avatarPreview.style.backgroundImage = '';
+      avatarPreview.textContent = (name || 'T').charAt(0).toUpperCase();
+    }
+  }
+
+  showAvatar(avatarUrl, talkspaceProfileRow?.display_name ||
+    talkspaceCurrentUser.user_metadata?.username);
+
+  const photoWrap = document.createElement('div');
+  photoWrap.style.cssText =
+    'position:relative;width:112px;height:112px;margin:16px auto 22px;';
+
+  avatarPreview.style.cssText +=
+    ';width:112px;height:112px;border-radius:50%;background-size:cover;background-position:center;overflow:hidden;';
+
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file';
+  photoInput.accept = 'image/*';
+  photoInput.hidden = true;
+
+  const photoButton = document.createElement('button');
+  photoButton.type = 'button';
+  photoButton.textContent = '✎';
+  photoButton.title = 'Add photo';
+  photoButton.setAttribute('aria-label', 'Add photo');
+  photoButton.style.cssText =
+    'position:absolute;right:0;bottom:0;width:35px;height:35px;border:2px solid white;border-radius:50%;background:#914cff;color:white;cursor:pointer;font-size:18px;';
+
+  const photoHint = document.createElement('span');
+  photoHint.textContent = 'Add photo';
+  photoHint.style.cssText =
+    'position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:white;';
+
+  photoButton.onclick = () => photoInput.click();
+
+  const status = document.createElement('p');
+  status.className = 'profile-status';
+  status.setAttribute('role', 'status');
+
+  photoInput.onchange = () => {
+    const file = photoInput.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      status.textContent = 'Please choose an image.';
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      status.textContent = 'Choose an image smaller than 10 MB.';
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const img = new Image();
+
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+
+        const scale = Math.min(256 / img.width, 256 / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+
+        canvas.getContext('2d').drawImage(
+          img, (256 - w) / 2, (256 - h) / 2, w, h
+        );
+
+        selectedPicture = canvas.toDataURL('image/jpeg', 0.75);
+        showAvatar(selectedPicture, displayInput.value);
+        status.textContent = 'Photo selected! Click Save changes.';
+      };
+
+      img.onerror = () => {
+        status.textContent = 'Could not read that image.';
+      };
+
+      img.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  photoWrap.append(avatarPreview, photoButton, photoInput, photoHint);
+
+  const displayLabel = document.createElement('label');
+  displayLabel.textContent = 'Display name';
+
+  const displayInput = document.createElement('input');
+  displayInput.value =
+    talkspaceProfileRow?.display_name ||
+    talkspaceCurrentUser.user_metadata?.display_name ||
+    talkspaceProfileRow?.username ||
+    talkspaceCurrentUser.user_metadata?.username || '';
+  displayInput.maxLength = 40;
+  displayInput.placeholder = 'Your display name';
   displayLabel.appendChild(displayInput);
 
-  const usernameLabel = document.createElement('label'); usernameLabel.textContent = 'Username';
-  const usernameInput = document.createElement('input'); usernameInput.value = talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || ''; usernameInput.maxLength = 24; usernameInput.placeholder = 'yourusername';
+  const usernameLabel = document.createElement('label');
+  usernameLabel.textContent = 'Username';
+
+  const usernameInput = document.createElement('input');
+  usernameInput.value =
+    talkspaceProfileRow?.username ||
+    talkspaceCurrentUser.user_metadata?.username || '';
+  usernameInput.maxLength = 24;
+  usernameInput.placeholder = 'yourusername';
   usernameLabel.appendChild(usernameInput);
 
-  const avatarLabel = document.createElement('label'); avatarLabel.textContent = 'Profile picture URL';
-  const avatarInput = document.createElement('input'); avatarInput.type = 'url'; avatarInput.value = avatarUrl; avatarInput.placeholder = 'https://example.com/photo.jpg';
-  avatarLabel.appendChild(avatarInput);
-  const email = document.createElement('p'); email.className = 'profile-email-line'; email.textContent = maskProfileEmail(talkspaceCurrentUser.email);
+  const email = document.createElement('p');
+  email.className = 'profile-email-line';
+  email.textContent = maskProfileEmail(talkspaceCurrentUser.email);
 
-  const actions = document.createElement('div'); actions.className = 'profile-dialog-actions';
-  const switchButton = document.createElement('button'); switchButton.type = 'button'; switchButton.className = 'profile-secondary-button'; switchButton.textContent = 'Switch / add account';
-  switchButton.onclick = () => { popup.close(); popup.remove(); $('logoutButton').click(); };
-  const saveButton = document.createElement('button'); saveButton.type = 'button'; saveButton.className = 'profile-save-button'; saveButton.textContent = 'Save changes';
+  const actions = document.createElement('div');
+  actions.className = 'profile-dialog-actions';
+
+  const switchButton = document.createElement('button');
+  switchButton.type = 'button';
+  switchButton.className = 'profile-secondary-button';
+  switchButton.textContent = 'Switch / add account';
+  switchButton.onclick = () => {
+    popup.close();
+    popup.remove();
+    $('logoutButton').click();
+  };
+
+  const saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'profile-save-button';
+  saveButton.textContent = 'Save changes';
+
   actions.append(switchButton, saveButton);
 
-  const status = document.createElement('p'); status.className = 'profile-status'; status.setAttribute('role', 'status');
-  card.append(close, heading, intro, avatarPreview, displayLabel, usernameLabel, avatarLabel, email, status, actions);
-  popup.appendChild(card); document.body.appendChild(popup); popup.showModal();
+  card.append(
+    close, heading, intro, photoWrap,
+    displayLabel, usernameLabel, email, status, actions
+  );
+
+  popup.appendChild(card);
+  document.body.appendChild(popup);
+  popup.showModal();
 
   saveButton.onclick = async () => {
     const displayName = displayInput.value.trim();
     const username = usernameInput.value.trim();
-    const picture = avatarInput.value.trim();
-    const oldUsername = talkspaceProfileRow?.username || talkspaceCurrentUser.user_metadata?.username || '';
-    const oldDisplay = talkspaceProfileRow?.display_name || talkspaceCurrentUser.user_metadata?.display_name || oldUsername;
+
+    const oldUsername =
+      talkspaceProfileRow?.username ||
+      talkspaceCurrentUser.user_metadata?.username || '';
+
+    const oldDisplay =
+      talkspaceProfileRow?.display_name ||
+      talkspaceCurrentUser.user_metadata?.display_name ||
+      oldUsername;
+
     const now = Date.now();
-    const usernameChangedAt = talkspaceProfileRow?.username_changed_at ? new Date(talkspaceProfileRow.username_changed_at).getTime() : 0;
-    const displayChangedAt = talkspaceProfileRow?.display_name_changed_at ? new Date(talkspaceProfileRow.display_name_changed_at).getTime() : 0;
 
-    if (!displayName || displayName.length > 40) { status.textContent = 'Display name must be 1–40 characters.'; return; }
-    if (!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) { status.textContent = 'Username must be 3–24 letters, numbers, _ or -.'; return; }
-    if (username !== oldUsername && usernameChangedAt && now - usernameChangedAt < 90 * 24 * 60 * 60 * 1000) { status.textContent = 'You can change your username once every 3 months.'; return; }
-    if (displayName !== oldDisplay && displayChangedAt && now - displayChangedAt < 7 * 24 * 60 * 60 * 1000) { status.textContent = 'You can change your display name once every 7 days.'; return; }
-    if (picture && !/^https:\/\//i.test(picture)) { status.textContent = 'Profile picture URL must start with https://'; return; }
+    const usernameChangedAt = talkspaceProfileRow?.username_changed_at
+      ? new Date(talkspaceProfileRow.username_changed_at).getTime() : 0;
 
-    saveButton.disabled = true; status.textContent = 'Saving…';
+    const displayChangedAt = talkspaceProfileRow?.display_name_changed_at
+      ? new Date(talkspaceProfileRow.display_name_changed_at).getTime() : 0;
+
+    if (!displayName || displayName.length > 40) {
+      status.textContent = 'Display name must be 1–40 characters.';
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) {
+      status.textContent = 'Username must be 3–24 letters, numbers, _ or -.';
+      return;
+    }
+
+    if (username !== oldUsername && usernameChangedAt &&
+        now - usernameChangedAt < 90 * 24 * 60 * 60 * 1000) {
+      status.textContent = 'You can change your username once every 3 months.';
+      return;
+    }
+
+    if (displayName !== oldDisplay && displayChangedAt &&
+        now - displayChangedAt < 7 * 24 * 60 * 60 * 1000) {
+      status.textContent = 'You can change your display name once every 7 days.';
+      return;
+    }
+
+    saveButton.disabled = true;
+    status.textContent = 'Saving…';
+
     try {
-      const metadata = { ...(talkspaceCurrentUser.user_metadata || {}), username, display_name: displayName };
-      const { data: authData, error: authError } = await db.auth.updateUser({ data: metadata });
+      const metadata = {
+        ...(talkspaceCurrentUser.user_metadata || {}),
+        username,
+        display_name: displayName
+      };
+
+      const { data: authData, error: authError } =
+        await db.auth.updateUser({ data: metadata });
+
       if (authError) throw authError;
+
       const update = {
         id: talkspaceCurrentUser.id,
         username,
         friend_code: talkspaceCurrentUser.user_metadata?.friend_code || '',
         display_name: displayName,
-        avatar_url: picture || null
+        avatar_url: selectedPicture || null
       };
-      if (username !== oldUsername) update.username_changed_at = new Date().toISOString();
-      if (displayName !== oldDisplay) update.display_name_changed_at = new Date().toISOString();
-      const { data, error } = await db.from('profiles').upsert(update, { onConflict: 'id' }).select().single();
+
+      if (username !== oldUsername) {
+        update.username_changed_at = new Date().toISOString();
+      }
+
+      if (displayName !== oldDisplay) {
+        update.display_name_changed_at = new Date().toISOString();
+      }
+
+      const { data, error } = await db
+        .from('profiles')
+        .upsert(update, { onConflict: 'id' })
+        .select()
+        .single();
+
       if (error) throw error;
+
       talkspaceCurrentUser = authData.user || talkspaceCurrentUser;
       talkspaceProfileRow = data || update;
+
       $('profileName').textContent = displayName;
-      setSidebarAvatar(picture, displayName);
+      setSidebarAvatar(selectedPicture, displayName);
+
       status.textContent = 'Profile updated!';
-      setTimeout(() => { popup.close(); popup.remove(); }, 650);
+
+      setTimeout(() => {
+        popup.close();
+        popup.remove();
+      }, 650);
+
     } catch (error) {
       status.textContent = 'Could not save: ' + error.message;
       saveButton.disabled = false;
