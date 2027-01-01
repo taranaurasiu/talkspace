@@ -2260,3 +2260,22 @@ if (inviteButton) {
     }
   });
 }
+const inviteButton = document.getElementById('welcomeInviteButton');
+
+if (inviteButton) {
+  const cleanButton = inviteButton.cloneNode(true);
+  inviteButton.replaceWith(cleanButton);
+
+  cleanButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      showNotice('TalkSpace invitation link copied!');
+    } catch (error) {
+      showNotice('Could not copy invitation link.');
+    }
+  }, true);
+}
