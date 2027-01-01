@@ -2239,3 +2239,24 @@ $('messageForm').addEventListener('submit', async event => {
     input.focus();
   }
 }, true);
+// ==========================================
+// TALKSPACE INVITE A FRIEND
+// ==========================================
+
+const inviteButton = document.getElementById('welcomeInviteButton');
+
+if (inviteButton) {
+  const cleanButton = inviteButton.cloneNode(true);
+  inviteButton.replaceWith(cleanButton);
+
+  cleanButton.addEventListener('click', async () => {
+    const inviteLink = window.location.origin;
+
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      showNotice('TalkSpace link copied! Send it to your friends.');
+    } catch (error) {
+      window.prompt('Copy your TalkSpace invitation link:', inviteLink);
+    }
+  });
+}
