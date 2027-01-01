@@ -1642,4 +1642,29 @@ dialog::backdrop { background: #030207cc; backdrop-filter: blur(7px); }
   .profile .icon-button { display: grid; width: 30px; height: 30px; margin: 0; }
   .profile .avatar { width: 42px; height: 42px; }
 }
+#talkspaceProfilePopup input[type="file"] {
+  color: white !important;
+  font-family: inherit !important;
+}
 
+#talkspaceProfilePopup input[type="file"]::file-selector-button {
+  appearance: none !important;
+  background: white !important;
+  color: #09090d !important;
+  border: 1px solid white !important;
+  border-radius: 12px !important;
+  padding: 12px 20px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  box-shadow:
+    0 0 8px #fff,
+    0 0 18px #fff,
+    0 0 30px #914cff !important;
+}
+
+#talkspaceProfilePopup input[type="file"]::file-selector-button:hover {
+  box-shadow:
+    0 0 12px #fff,
+    0 0 25px #fff,
+    0 0 40px #914cff !important;
+}
