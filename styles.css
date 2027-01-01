@@ -1673,3 +1673,9 @@ dialog::backdrop { background: #030207cc; backdrop-filter: blur(7px); }
   padding: 9px 14px !important;
   margin-right: 8px !important;
 }
+#talkspaceProfilePopup input[type="file"]::file-selector-button {
+  font-size: 10px !important;
+  padding: 6px 10px !important;
+  margin-right: 6px !important;
+  border-radius: 8px !important;
+}
